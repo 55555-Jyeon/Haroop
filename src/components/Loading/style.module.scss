@@ -7,41 +7,32 @@
   color: $text-sub;
   font-size: 0.9rem;
 
-  circle {
+  svg > path {
     fill: none;
     stroke-width: 6;
     stroke-linecap: round;
-    stroke-dasharray: 100;
-    animation: draw 1.6s ease-in-out infinite;
+  }
+
+  svg > .plane {
+    fill: var(--brand-4);
+    stroke: var(--brand-4);
+    stroke-width: 3;
+    stroke-linejoin: round;
   }
 }
 
-.first {
-  stroke: $primary;
+// 비행기가 지나간 만큼 선이 그려진다
+.trail {
+  stroke-dasharray: 100;
+  animation: trail 1.8s linear infinite;
 }
 
-.second {
-  stroke: $sun;
-  animation-delay: 0.3s !important;
-}
-
-@keyframes draw {
-  0% {
+@keyframes trail {
+  from {
     stroke-dashoffset: 100;
   }
 
-  55%,
-  75% {
+  to {
     stroke-dashoffset: 0;
-  }
-
-  100% {
-    stroke-dashoffset: -100;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .loading circle {
-    animation: none;
   }
 }

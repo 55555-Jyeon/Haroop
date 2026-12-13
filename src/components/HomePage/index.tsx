@@ -5,6 +5,7 @@ import { splitTrips, toDateString } from '../../lib/trip';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { TripPrefs } from '../../types';
+import { ScriptLogo } from '../Logo';
 import { PrefsDialog } from '../PrefsDialog';
 import { TripCard } from '../TripCard';
 import { TripForm, type TripRangeType } from '../TripForm';
@@ -28,6 +29,11 @@ export function HomePage() {
 
   return (
     <div className={styles.home}>
+      <div className={styles.brand}>
+        <ScriptLogo />
+        <p>맑은 하루를 잇는 여행 일정</p>
+      </div>
+
       <section className={styles.search}>
         <h1>어디로 떠나세요?</h1>
         <p className={styles.lead}>가는 곳과 날짜를 넣으면 저장한 장소를 동선별로 묶어 드려요.</p>
