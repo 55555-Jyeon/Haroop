@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { Navigation } from 'lucide-react';
 import clsx from 'clsx';
 import { AccountMenu, AccountMessage } from './components/Account';
 import { HomePage } from './components/HomePage';
@@ -49,10 +48,8 @@ export default function App() {
     <>
       <header className={styles.bar}>
         <a className={styles.logo} href={HOME_HASH}>
-          <Navigation size={18} />
-          <span>
-            Fast Travel<span className={styles.logoRest}> Planner</span>
-          </span>
+          <img src="/favicon.svg" alt="" width={24} height={24} />
+          Fast Travel Planner
         </a>
         <div className={styles.actions}>
           <a
