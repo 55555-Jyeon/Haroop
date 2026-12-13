@@ -17,7 +17,14 @@ import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
-import { buildSchedule, estimateMinutes, formatClock, parseClock, type ScheduleItemType } from '../../lib/schedule';
+import {
+  buildSchedule,
+  estimateMinutes,
+  formatClock,
+  parseClock,
+  shortWalkMinutes,
+  type ScheduleItemType,
+} from '../../lib/schedule';
 import { sumTransit, transitKey } from '../../lib/transit';
 import { dayWindow, tripDayCount } from '../../lib/trip';
 import { requestTransit, sampleDeparture } from '../../lib/transitApi';
@@ -146,7 +153,10 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
       if (result.status === 'ok') {
         setTransitMinutes(folderId, transitKey(from.id, to.id), result.minutes, { from: from.id, lines: result.lines });
       } else if (result.status === 'no-route') {
-        noRoute += 1;
+        // 대중교통이 없어도 가까우면 걸어간다
+        const walk = shortWalkMinutes(from, to);
+        if (walk === null) noRoute += 1;
+        else setTransitMinutes(folderId, transitKey(from.id, to.id), walk, { from: from.id, lines: [] });
       } else {
         failure =
           result.status === 'rate-limited'
@@ -367,11 +377,17 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           const mapStops = stops.map((s) => s.place).filter((p) => !hasDrivingLeg || !isAirport(p));
           const mapUrl = buildDirectionsUrl(mapStops, mode);
 
+          // 아직 값이 없어도 가까운 구간은 도보 시간으로 센다
+          const walks: Record<string, number> = {};
+          stops.slice(1).forEach((s, i) => {
+            const walk = shortWalkMinutes(stops[i].place, s.place);
+            if (walk !== null) walks[transitKey(stops[i].place.id, s.place.id)] = walk;
+          });
           const transit =
             mode === 'transit'
               ? sumTransit(
                   stops.map((s) => s.place.id),
-                  transitMinutes,
+                  { ...walks, ...transitMinutes },
                 )
               : null;
           const emptyLegs =
@@ -382,7 +398,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                   .filter(([from, to]) => transitMinutes?.[transitKey(from.id, to.id)] === undefined)
               : [];
           const timeLabel = transit?.entered
-            ? `대중교통 ${formatDuration(transit.minutes * 60)}${transit.missing ? ` · ${transit.missing}구간 미입력` : ''}`
+            ? `대중교통 ${formatDuration(transit.minutes * 60)}${transit.missing ? ` · ${transit.missing}구간 ?` : ''}`
             : legs && totalSec !== undefined
               ? `${hasDrivingLeg ? '도보·차량' : MODE_LABEL[mode]} ${formatDuration(totalSec)}`
               : `직선 ${formatKm(day.totalKm)}`;
@@ -403,13 +419,20 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           const dayStart =
             dayStarts?.[day.day] ??
             Math.round((trip ? dayWindow(trip, dayIndex, tripDayCount(trip.startDate, trip.endDate)).start : 9) * 60);
-          const { times, estimated } = buildSchedule(items, {
+          const { times, estimated, unknown } = buildSchedule(items, {
             start: dayStart,
             visits,
             travel: (from, to) => {
               const next = legMode(mode, from, to);
               const entered = next === 'transit' ? transitMinutes?.[transitKey(from.id, to.id)] : undefined;
               if (entered !== undefined) return { minutes: entered, estimated: false };
+              if (next === 'transit') {
+                const walk = shortWalkMinutes(from, to);
+                // 모르는 구간도 시각은 이어 가야 해서 어림값을 쓰고 ?를 붙인다
+                return walk !== null
+                  ? { minutes: walk, estimated: true }
+                  : { minutes: estimateMinutes(from, to, next), estimated: true, unknown: true };
+              }
               // 받아 둔 이동 시간은 일정 순서의 이웃한 구간에만 있다
               const at = stops.findIndex((s) => s.place.id === from.id);
               const leg = stops[at + 1]?.place.id === to.id ? legs?.[at] : undefined;
@@ -571,7 +594,11 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                           <span>
                             {leg
                               ? `${MODE_LABEL[nextMode]} ${formatDuration(leg.durationSec)} · ${formatKm(leg.distanceM / 1000)}`
-                              : `직선 ${formatKm(straightKm[i] ?? 0)}`}
+                              : mode === 'transit' && transitMinutes?.[transitKey(place.id, next.id)] === undefined
+                                ? walks[transitKey(place.id, next.id)] !== undefined
+                                  ? `도보 약 ${walks[transitKey(place.id, next.id)]}분`
+                                  : '이동 시간 ?'
+                                : `직선 ${formatKm(straightKm[i] ?? 0)}`}
                           </span>
                           {canEdit && mode === 'transit' && (
                             <TransitInput
@@ -631,17 +658,30 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
 
               {endPlace && endTime && (
                 <p className={clsx(styles.dayEnd, { [styles.late]: late })}>
-                  {isAirport(endPlace) ? '공항' : '숙소'} 도착 예정 <strong>{formatClock(endTime.arrive)}</strong>
+                  {isAirport(endPlace) ? '공항' : '숙소'} 도착 예정{' '}
+                  <strong>
+                    {formatClock(endTime.arrive)}
+                    {unknown && ' ?'}
+                  </strong>
                   {late && ' · 비행기 시간(2시간 전)보다 늦어요'}
                 </p>
               )}
               {!endPlace && route.length > 0 && (
                 <p className={styles.dayEnd}>
                   마지막 일정 끝{' '}
-                  <strong>{formatClock(Math.max(dayStart, ...Object.values(times).map((t) => t.leave)))}</strong>
+                  <strong>
+                    {formatClock(Math.max(dayStart, ...Object.values(times).map((t) => t.leave)))}
+                    {unknown && ' ?'}
+                  </strong>
                 </p>
               )}
-              {estimated && <p className={styles.estimated}>이동 시간 일부는 직선 거리로 어림했어요.</p>}
+              {unknown ? (
+                <p className={styles.estimated}>
+                  ? 구간은 가는 방법을 몰라 시각을 직선 거리로 어림했어요. 시간을 알면 직접 넣어 주세요.
+                </p>
+              ) : (
+                estimated && <p className={styles.estimated}>이동 시간 일부는 직선 거리로 어림했어요.</p>
+              )}
 
               {canEdit && (
                 <button type="button" className={styles.addToDay} onClick={() => setAdding({ day: day.day })}>

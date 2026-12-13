@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Place } from '../types';
-import { buildSchedule, formatClock, parseClock, type ScheduleItemType } from './schedule';
+import { buildSchedule, formatClock, parseClock, shortWalkMinutes, type ScheduleItemType } from './schedule';
 
 const at = (id: string, extra: Partial<Place> = {}): Place => ({ id, name: id, category: '관광지', lat: 0, lng: 0, ...extra });
 const item = (id: string, extra: Partial<Place> = {}, anchor = false): ScheduleItemType => ({
@@ -47,5 +47,12 @@ describe('buildSchedule', () => {
     expect(formatClock(1500)).toBe('다음날 01:00');
     expect(parseClock('14:30')).toBe(870);
     expect(parseClock('')).toBeUndefined();
+  });
+});
+
+describe('shortWalkMinutes', () => {
+  it('20분 미만이면 걷는 시간, 아니면 null', () => {
+    expect(shortWalkMinutes(at('a'), at('b', { lat: 0.009 }))).toBe(17);
+    expect(shortWalkMinutes(at('a'), at('b', { lat: 0.02 }))).toBeNull();
   });
 });
