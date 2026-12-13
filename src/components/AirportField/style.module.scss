@@ -20,20 +20,25 @@
   gap: 0.5rem;
   // 전환 버튼이 없는 칸(출발지)과 입력칸 높이를 맞춘다
   min-height: 1.5rem;
+  // 버튼이 없는 칸도 같은 높이라 입력칸이 나란하다
+  min-height: 40px;
 }
 
 .regions {
   display: inline-flex;
+  gap: 2px;
   border: 1px solid $border;
   border-radius: 999px;
-  padding: 1px;
+  padding: 3px;
 }
 
 .region {
   @include reset-button;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  padding: 0 0.6rem;
+  min-width: 3.5rem;
+  min-height: 32px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 0.9rem;
   border-radius: 999px;
   color: $text-sub;
 }
