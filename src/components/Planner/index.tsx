@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Sparkles } from 'lucide-react';
+import { Loading } from '../Loading';
 import { buildDayPlans } from '../../lib/dayPlans';
 import { blankItinerary } from '../../lib/manualPlan';
 import { buildItinerary, clampDayCount, MAX_DAYS, mergeAiPlan } from '../../lib/itinerary';
@@ -134,7 +135,14 @@ export function Planner({ folder, focusDay }: PlannerProps) {
       </div>
 
       {placeCount === 0 && <p className={styles.message}>장소를 담으면 일정을 추천해 드려요. 날짜별로 바로 추가해도 돼요.</p>}
-      {message && <p className={styles.message}>{message}</p>}
+      {message &&
+        (aiStatus === 'loading' ? (
+          <div className={styles.message}>
+            <Loading label={message} />
+          </div>
+        ) : (
+          <p className={styles.message}>{message}</p>
+        ))}
       {!folder.itinerary && placeCount > 0 && (
         <p className={styles.message}>
           {tripDays ? '추천을 받으면' : '일수를 고르고 추천을 받으면'} 가까운 곳끼리 하루씩 묶어 드려요.

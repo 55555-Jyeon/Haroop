@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { SlidersHorizontal, Wand2 } from 'lucide-react';
+import { Loading } from '../Loading';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
@@ -35,9 +36,10 @@ export function DraftPanel({ folder }: { folder: Folder }) {
         <SlidersHorizontal size={14} /> 여행 취향 {folder.prefs ? '다시 고르기' : '고르기'}
       </button>
       <ConceptField value={concept} onChange={setDraftConcept} />
+      {isLoading && <Loading label={job?.message ?? '취향에 맞는 곳을 고르고 있어요'} />}
       <div className={styles.row}>
         <p className={clsx(styles.status, { [styles.error]: job?.status === 'error' })} role="status">
-          {job?.message ?? (hasDraft ? '꼭 가기로 정한 곳은 두고 나머지를 새로 골라요.' : '')}
+          {isLoading ? '' : job?.message ?? (hasDraft ? '꼭 가기로 정한 곳은 두고 나머지를 새로 골라요.' : '')}
         </p>
         <button type="button" className={styles.button} disabled={isLoading} onClick={handleStart}>
           <Wand2 size={16} />

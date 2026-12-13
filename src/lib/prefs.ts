@@ -13,7 +13,7 @@ export interface QuestionType {
 const same = (prefs: TripPrefs, patch: Partial<TripPrefs>) =>
   Object.entries(patch).every(([key, value]) => String(prefs[key as keyof TripPrefs]) === String(value));
 
-/** 일정 짜기 직전에 묻는 2~4지선다 */
+/** 일정 짜기 직전에 묻는 질문. 선택지는 2~4개 */
 export const QUESTIONS: QuestionType[] = [
   {
     id: 'breakfast',

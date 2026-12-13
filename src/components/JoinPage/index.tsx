@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Users } from 'lucide-react';
+import { Loading } from '../Loading';
 import { HOME_HASH, tripHash } from '../../lib/route';
 import { useAccountStore } from '../../store/useAccountStore';
 import { useShareStore } from '../../store/useShareStore';
@@ -28,7 +29,7 @@ export function JoinPage({ id }: { id: string }) {
         <>
           <p>참여하면 일정을 함께 보고 고칠 수 있어요. 함께하는 사람에게는 구글 계정 이름이 보여요.</p>
           {status === 'loading' ? (
-            <p>불러오는 중…</p>
+            <Loading label="불러오는 중이에요" />
           ) : me ? (
             <button type="button" disabled={working} onClick={() => void handleJoin()}>
               {working ? '참여하는 중' : '참여하기'}
