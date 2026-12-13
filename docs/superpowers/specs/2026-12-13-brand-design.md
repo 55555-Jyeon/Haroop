@@ -6,12 +6,16 @@
 
 | 쓰는 곳 | 로고 | 위치 |
 |---|---|---|
-| 첫 화면 | 손글씨 `haroop` (한 획, 끝에 종이비행기) | `ScriptLogo` |
-| 헤더 | 비행 루프 + 글자 | `Logo` |
+| 첫 화면 | 손글씨 `haroop`, 점선 자국을 남기는 붓선 종이비행기 | `ScriptLogo` |
+| 헤더 | 비행 루프와 면 종이비행기 + 글자 | `Logo` |
 | 탭 아이콘 | 남색 타일 위의 비행 루프 (선을 더 굵게) | `public/favicon.svg` |
-| 로딩 | 종이비행기가 고리를 그리며 난다 | `src/components/Loading` |
+| 로딩 | 면 종이비행기가 고리를 그리며 난다 | `src/components/Loading` |
 
 윤곽 좌표는 `src/components/Logo/shapes.ts`에 있다.
+
+## 3D 아이콘
+
+Microsoft Fluent Emoji 3D(MIT, `src/assets/icons/LICENSE`)를 취향 질문과 빈 화면에 **크게 한 개씩** 쓴다. 작게 여러 개 늘어놓거나 버튼·목록에는 쓰지 않는다(그런 곳은 선 아이콘). 토스의 아이콘은 쓰지 않는다.
 
 ## 컨셉
 

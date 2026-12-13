@@ -1,10 +1,29 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import alarmClock from '../../assets/icons/alarm_clock.png';
+import camera from '../../assets/icons/camera.png';
+import croissant from '../../assets/icons/croissant.png';
+import luggage from '../../assets/icons/luggage.png';
+import peopleHugging from '../../assets/icons/people_hugging.png';
+import personWalking from '../../assets/icons/person_walking.png';
+import roundPushpin from '../../assets/icons/round_pushpin.png';
+import steamingBowl from '../../assets/icons/steaming_bowl.png';
 import clsx from 'clsx';
 import { ChevronLeft, Wand2, X } from 'lucide-react';
 import { DEFAULT_PREFS, QUESTIONS } from '../../lib/prefs';
 import type { TripPrefs } from '../../types';
 import styles from './style.module.scss';
+
+/** 질문마다 하나씩 크게 보여 주는 그림 */
+const QUESTION_ICONS: Record<string, string> = {
+  breakfast: croissant,
+  startAt: alarmClock,
+  pace: roundPushpin,
+  interests: camera,
+  food: steamingBowl,
+  walk: personWalking,
+  companion: peopleHugging,
+};
 
 interface PrefsDialogProps {
   open: boolean;
@@ -45,6 +64,13 @@ function Quiz({ initial, onDone }: PrefsDialogProps) {
           <X size={18} />
         </Dialog.Close>
       </div>
+      <img
+        className={styles.icon}
+        src={question ? QUESTION_ICONS[question.id] : luggage}
+        width={72}
+        height={72}
+        alt=""
+      />
       <Dialog.Title className={styles.title}>{question?.title ?? '이 취향으로 짜 드릴까요?'}</Dialog.Title>
 
       {question ? (

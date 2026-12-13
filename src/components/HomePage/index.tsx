@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import luggage from '../../assets/icons/luggage.png';
 import { findAirport } from '../../lib/airports';
 import { tripHash, TRIPS_HASH } from '../../lib/route';
 import { splitTrips, toDateString } from '../../lib/trip';
@@ -64,6 +65,7 @@ export function HomePage() {
 
       {folders.length > 0 && !isSignedIn && (
         <section className={styles.section}>
+          <img className={styles.luggage} src={luggage} width={64} height={64} alt="" />
           <h2>지금 만든 여행</h2>
           <p className={styles.temp}>
             로그인하지 않아 저장되지 않아요. 탭을 닫으면 사라져요.

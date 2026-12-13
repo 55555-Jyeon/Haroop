@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Plus } from 'lucide-react';
+import worldMap from '../../assets/icons/world_map.png';
 import { useLeaveMissingTrip } from '../../lib/useLeaveMissingTrip';
 import { useDraftStore } from '../../store/useDraftStore';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
@@ -47,7 +48,10 @@ export function TripPage({ id }: { id: string }) {
             focusDay={focusDay}
           />
         ) : (
-          <p className={styles.noMap}>장소를 담으면 지도에 표시돼요.</p>
+          <div className={styles.noMap}>
+            <img src={worldMap} width={96} height={96} alt="" />
+            <p>장소를 담으면 지도에 표시돼요.</p>
+          </div>
         )}
       </div>
 
