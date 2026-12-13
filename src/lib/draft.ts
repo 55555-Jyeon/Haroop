@@ -120,6 +120,12 @@ export async function requestDraft(body: DraftRequest, signal?: AbortSignal): Pr
   }
 }
 
+/** 지도에서 확인하지 못해 뺀 곳 */
+export interface MissedPlace {
+  name: string;
+  localName: string;
+}
+
 interface ResolveOptions {
   city: string;
   /** 도착 공항 위치 */
@@ -131,15 +137,15 @@ interface ResolveOptions {
   search?: (query: string, signal?: AbortSignal) => Promise<Place[]>;
 }
 
-/** 제안받은 이름을 지도에서 확인한다. 못 찾은 곳은 버리고 개수를 센다 */
+/** 제안받은 이름을 지도에서 확인한다. 못 찾은 곳은 빼고 이름을 모은다 */
 export async function resolveSuggestions(
   suggestions: Suggestion[],
   { city, center, skipIds, signal, onProgress, search = searchPlaces }: ResolveOptions,
-): Promise<{ places: Place[]; spares: Place[]; missed: number }> {
+): Promise<{ places: Place[]; spares: Place[]; missed: MissedPlace[] }> {
   const places: Place[] = [];
   const spares: Place[] = [];
   const used = new Set(skipIds);
-  let missed = 0;
+  const missed: MissedPlace[] = [];
 
   const findNear = async (query: string) => {
     try {
@@ -153,7 +159,7 @@ export async function resolveSuggestions(
     if (signal?.aborted) break;
     let match = await findNear(s.localName);
     if (!match && !signal?.aborted) match = await findNear(`${s.name} ${city}`);
-    if (!match) missed += 1;
+    if (!match) missed.push({ name: s.name, localName: s.localName });
     else if (!used.has(match.id)) {
       used.add(match.id);
       (s.spare ? spares : places).push({

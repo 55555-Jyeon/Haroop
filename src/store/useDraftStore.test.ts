@@ -15,7 +15,7 @@ beforeEach(() => {
   usePlaceStore.setState({ ...initial, folders: [] }, true);
   useDraftStore.setState({ jobs: {} });
   vi.spyOn(draft, 'requestDraft').mockResolvedValue({ status: 'ok', suggestions: [] });
-  vi.spyOn(draft, 'resolveSuggestions').mockResolvedValue({ places: [place], spares: [], missed: 2 });
+  vi.spyOn(draft, 'resolveSuggestions').mockResolvedValue({ places: [place], spares: [], missed: [{ name: '가', localName: 'A' }, { name: '나', localName: 'B' }] });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -41,7 +41,7 @@ describe('useDraftStore', () => {
   });
 
   it('확인된 곳이 없으면 오류', async () => {
-    vi.mocked(draft.resolveSuggestions).mockResolvedValue({ places: [], spares: [], missed: 5 });
+    vi.mocked(draft.resolveSuggestions).mockResolvedValue({ places: [], spares: [], missed: [] });
     const id = create();
     await useDraftStore.getState().start(id);
     expect(useDraftStore.getState().jobs[id].status).toBe('error');

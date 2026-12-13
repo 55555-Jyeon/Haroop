@@ -98,7 +98,7 @@ describe('resolveSuggestions', () => {
       { id: 'a', name: '센소지', localName: '센소지-local', category: '관광지', lat: 35.68, lng: 139.76, note: '이유' },
     ]);
     expect(result.spares.map((p) => p.id)).toEqual(['b']);
-    expect(result.missed).toBe(0);
+    expect(result.missed).toEqual([]);
     expect(progress).toEqual([1, 2]);
   });
 
@@ -114,7 +114,7 @@ describe('resolveSuggestions', () => {
       { city: '도쿄', center, search, skipIds: new Set(['x']) },
     );
     expect(result.places.map((p) => p.id)).toEqual(['same']);
-    expect(result.missed).toBe(2);
+    expect(result.missed).toHaveLength(2);
   });
 
   it('중단되면 더 찾지 않는다', async () => {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { SlidersHorizontal, Wand2 } from 'lucide-react';
 import { Loading } from '../Loading';
+import { MissedPlaces } from '../MissedPlaces';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
@@ -46,6 +47,7 @@ export function DraftPanel({ folder }: { folder: Folder }) {
           {isLoading ? '만드는 중' : hasDraft ? '장소 새로 추천' : 'AI 초안 만들기'}
         </button>
       </div>
+      {job?.missed && <MissedPlaces folder={folder} places={job.missed} />}
       <PrefsDialog
         open={asking !== null}
         initial={folder.prefs}

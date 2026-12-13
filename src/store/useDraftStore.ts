@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { airportPlace, findAirport } from '../lib/airports';
-import { draftCounts, requestDraft, resolveSuggestions, SPARE_COUNT } from '../lib/draft';
+import { draftCounts, requestDraft, resolveSuggestions, SPARE_COUNT, type MissedPlace } from '../lib/draft';
 import { DEFAULT_PREFS } from '../lib/prefs';
 import { tripDayCount } from '../lib/trip';
 import { fillMeals } from '../lib/variety';
@@ -9,6 +9,8 @@ import { usePlaceStore } from './usePlaceStore';
 export interface DraftJob {
   status: 'loading' | 'done' | 'error';
   message: string;
+  /** 지도에서 확인하지 못해 뺀 곳 */
+  missed?: MissedPlace[];
 }
 
 interface DraftStore {
@@ -40,8 +42,10 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
     const controller = new AbortController();
     const { signal } = controller;
     controllers.set(folderId, controller);
-    const report = (status: DraftJob['status'], message: string) => {
-      if (!signal.aborted) set((state) => ({ jobs: { ...state.jobs, [folderId]: { status, message } } }));
+    const report = (status: DraftJob['status'], message: string, missed?: MissedPlace[]) => {
+      if (signal.aborted) return;
+      const job = { status, message, ...(missed?.length ? { missed } : {}) };
+      set((state) => ({ jobs: { ...state.jobs, [folderId]: job } }));
     };
 
     report('loading', 'AI가 갈 만한 곳을 고르는 중이에요…');
@@ -79,11 +83,14 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
         onProgress: (done, total) => report('loading', `지도에서 위치를 확인하는 중이에요 (${done}/${total})`),
       });
       if (signal.aborted) return;
-      if (found.places.length === 0) return report('error', '지도에서 확인된 곳이 없어요. 컨셉을 바꿔 다시 시도해 주세요.');
+      if (found.places.length === 0) {
+        return report('error', '지도에서 확인된 곳이 없어요. 컨셉을 바꿔 다시 시도해 주세요.', found.missed);
+      }
 
       // 지도에서 못 찾은 식당이 있으면 확인된 후보로 끼니를 채운다
       usePlaceStore.getState().applyDraft(folderId, fillMeals(found.places, found.spares, counts.meals));
-      report('done', found.missed ? `지도에서 확인되지 않은 ${found.missed}곳은 뺐어요.` : '초안을 만들었어요.');
+      const { length } = found.missed;
+      report('done', length ? `지도에서 확인되지 않은 ${length}곳은 뺐어요.` : '초안을 만들었어요.', found.missed);
     } catch {
       report('error', ERRORS.error);
     }
