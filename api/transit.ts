@@ -3,7 +3,7 @@
 // 한 번에 한 구간만 받는다.
 
 const PLAN_URL = 'https://api.transitous.org/api/v1/plan';
-const USER_AGENT = 'FTP-service/0.1 (+https://github.com/55555-Jyeon/FTP-service)';
+const USER_AGENT = 'Haroop/0.1 (+https://github.com/55555-Jyeon/Haroop)';
 const TIMEOUT_MS = 20_000;
 /** 대중교통이 없을 때 도보로 안내하는 상한(분). src/lib/schedule.ts의 WALK_LIMIT_MIN과 맞춘다 */
 const WALK_LIMIT_MIN = 20;

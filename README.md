@@ -2,7 +2,7 @@
 
 **하루 + loop.** 가고 싶은 곳을 담아 두면, 항공편 시각과 숙소까지 생각해서 **날짜별·시간별 여행 일정**으로 짜 주는 웹 서비스예요.
 
-**[바로 써 보기 → ftp-service.vercel.app](https://ftp-service.vercel.app/)**
+**[바로 써 보기 → haroop.vercel.app](https://haroop.vercel.app/)**
 
 설치하거나 가입하지 않아도 쓸 수 있고, 휴대폰 브라우저에서도 잘 보여요. 상단바의 테마 버튼으로 **자동 · 라이트 · 다크**를 고를 수 있어요.
 
