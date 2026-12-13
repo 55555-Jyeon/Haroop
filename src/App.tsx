@@ -6,7 +6,8 @@ import { JoinPage } from './components/JoinPage';
 import { MyTripsPage } from './components/MyTripsPage';
 import { TripInfoPage } from './components/TripInfoPage';
 import { TripPage } from './components/TripPage';
-import { HOME_HASH, TRIPS_HASH, useRoute } from './lib/route';
+import { HOME_HASH, useRoute } from './lib/route';
+import { useAccountStore } from './store/useAccountStore';
 import { useDraftStore } from './store/useDraftStore';
 import { useShareStore } from './store/useShareStore';
 import styles from './App.module.scss';
@@ -16,6 +17,8 @@ import { ThemeToggle } from './components/ThemeToggle';
 export default function App() {
   const route = useRoute();
   const tripId = route.name === 'trip' ? route.id : null;
+  // 내 여행 목록은 저장되는 계정이 있을 때만 있다
+  const hasTripList = useAccountStore((s) => s.status === 'signed-in' || s.status === 'loading');
   const cancelExcept = useDraftStore((s) => s.cancelExcept);
 
   useEffect(
@@ -47,19 +50,13 @@ export default function App() {
   const isPlan = route.name === 'trip' && route.view === 'plan';
 
   return (
-    <>
+    // 계획 화면은 창 높이를 꽉 채우고 안에서 스크롤한다
+    <div className={clsx({ [styles.fill]: isPlan })}>
       <header className={styles.bar}>
         <a className={styles.logo} href={HOME_HASH}>
           <Logo />
         </a>
         <div className={styles.actions}>
-          <a
-            className={clsx(styles.link, { [styles.current]: route.name === 'trips' })}
-            href={TRIPS_HASH}
-            aria-current={route.name === 'trips' ? 'page' : undefined}
-          >
-            내 여행
-          </a>
           <ThemeToggle />
           <AccountMenu />
         </div>
@@ -75,12 +72,12 @@ export default function App() {
           )
         ) : route.name === 'join' ? (
           <JoinPage key={route.id} id={route.id} />
-        ) : route.name === 'trips' ? (
+        ) : route.name === 'trips' && hasTripList ? (
           <MyTripsPage />
         ) : (
           <HomePage />
         )}
       </main>
-    </>
+    </div>
   );
 }

@@ -1,40 +1,12 @@
 @use '../../styles/tokens' as *;
 
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-
-  h3 {
-    font-size: 1.05rem;
-  }
-}
-
-.mobileOnly {
-  display: none;
-
-  @include mobile {
-    display: block;
-  }
-}
-
 .map {
-  height: clamp(360px, calc(100vh - 190px), 720px);
-  border-radius: $radius-sm;
-  overflow: hidden;
-  border: 1px solid $border;
-  background: $surface;
+  width: 100%;
+  height: 100%;
+  background: var(--map-water);
   // 지도 위 컨트롤이 페이지 다른 요소 위로 올라오지 않게
   position: relative;
   z-index: 0;
-
-  @include mobile {
-    height: calc(100vh - 340px);
-    min-height: 320px;
-  }
 
   :global {
     .leaflet-popup-content-wrapper,
@@ -107,8 +79,20 @@
   opacity: 0.3;
 }
 
+// 선과 숫자가 뜻하는 것. 좁은 화면은 시트에 가려서 뺀다
 .note {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  max-width: 22rem;
+  padding: 0.4rem 0.7rem;
   font-size: 0.75rem;
   color: $text-sub;
-  margin-top: 0.4rem;
+  background: tint($card-bg, 92%);
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+
+  @include mobile {
+    display: none;
+  }
 }

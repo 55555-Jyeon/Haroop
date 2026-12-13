@@ -20,6 +20,8 @@ $text-sub: var(--text-muted);
 $radius: 16px;
 $radius-sm: 12px;
 $mobile: 768px;
+// 넓은 화면에서 지도 위에 뜨는 일정 판의 너비 (MapView의 PANEL_PX와 맞춤)
+$panel-width: 440px;
 
 // 색을 옅게 깐다. var()에는 rgba()를 쓸 수 없다
 @function tint($color, $percent) {

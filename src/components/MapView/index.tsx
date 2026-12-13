@@ -3,9 +3,9 @@ import clsx from 'clsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { buildMapLayers, type MapMarker } from '../../lib/mapLayers';
+import { HALF_RATIO } from '../../lib/sheet';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Itinerary, Place } from '../../types';
-import { DayTabs } from '../DayTabs';
 import styles from './style.module.scss';
 
 interface MapViewProps {
@@ -14,13 +14,27 @@ interface MapViewProps {
   itinerary: Itinerary | null;
   /** 강조해서 볼 날. null이면 전체 */
   focusDay: number | null;
-  onFocusDay: (day: number | null) => void;
 }
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const SINGLE_PLACE_ZOOM = 15;
 const MAX_FIT_ZOOM = 16;
+/** 넓은 화면의 일정 판 너비 (_tokens.scss의 $panel-width) */
+const PANEL_PX = 440;
+const MOBILE_QUERY = '(max-width: 768px)';
+
+/** 일정 판(좁은 화면은 아래 시트)에 마커가 가리지 않게 남기는 여백 */
+function fitPadding(map: L.Map): L.FitBoundsOptions {
+  if (window.matchMedia(MOBILE_QUERY).matches) {
+    return {
+      paddingTopLeft: [32, 48],
+      paddingBottomRight: [32, Math.round(map.getSize().y * HALF_RATIO) + 16],
+      maxZoom: MAX_FIT_ZOOM,
+    };
+  }
+  return { paddingTopLeft: [PANEL_PX + 64, 48], paddingBottomRight: [64, 48], maxZoom: MAX_FIT_ZOOM };
+}
 
 /** 장소 이름은 외부(OSM) 데이터라 HTML 문자열로 넣지 않고 DOM으로 만든다 */
 function createPopup(marker: MapMarker): HTMLElement {
@@ -56,7 +70,7 @@ function createIcon(marker: MapMarker, dimmed: boolean): L.DivIcon {
   });
 }
 
-export function MapView({ places, lodging, itinerary, focusDay, onFocusDay }: MapViewProps) {
+export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const groupRef = useRef<L.LayerGroup | null>(null);
@@ -71,11 +85,12 @@ export function MapView({ places, lodging, itinerary, focusDay, onFocusDay }: Ma
   );
   const hasRoadLines = layers.lines.some((line) => line.followsRoad);
   const hasAirport = layers.markers.some((marker) => marker.kind === 'airport');
-  const days = itinerary?.days.map((d) => d.day) ?? [];
-
   useEffect(function createMap() {
     if (!containerRef.current) return;
-    const map = L.map(containerRef.current, { scrollWheelZoom: false });
+    // 화면 전체가 지도라 휠로 확대해도 페이지 스크롤을 뺏지 않는다. 버튼과 저작권 표시는 시트에 가리지 않게 위에 둔다
+    const map = L.map(containerRef.current, { zoomControl: false, attributionControl: false });
+    L.control.attribution({ position: 'topright' }).addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION, className: styles.tiles }).addTo(map);
     groupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -136,31 +151,23 @@ export function MapView({ places, lodging, itinerary, focusDay, onFocusDay }: Ma
           ? layers.markers
           : layers.markers.filter((m) => m.day === focusDay || m.kind === 'lodging');
       const points = focused.map((m) => L.latLng(m.lat, m.lng));
-      if (points.length === 1) map.setView(points[0], SINGLE_PLACE_ZOOM);
-      else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: MAX_FIT_ZOOM });
+      if (points.length === 0) return;
+      const bounds = L.latLngBounds(points);
+      map.fitBounds(bounds, { ...fitPadding(map), ...(points.length === 1 && { maxZoom: SINGLE_PLACE_ZOOM }) });
     },
     [layers, focusDay, shownCount],
   );
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.head}>
-        <h3>지도</h3>
-        {days.length > 0 && (
-          // 넓은 화면은 일정 위의 일자 버튼이 지도까지 거른다
-          <div className={days.length > 1 ? styles.mobileOnly : undefined}>
-            <DayTabs days={days} value={focusDay} label="지도에서 볼 일자" onChange={onFocusDay} />
-          </div>
-        )}
-      </div>
+    <>
       <div ref={containerRef} className={styles.map} />
       <p className={styles.note}>
         {!itinerary
           ? '일정을 추천받으면 일자별 색과 방문 순서로 표시돼요.'
           : hasRoadLines
-            ? `숫자는 그날 방문 순서, 실선은 ${travelMode === 'driving' ? '차량' : '도보'} 도로 경로예요.${travelMode === 'walking' && hasAirport ? ' 공항 구간은 차량 경로예요.' : ''} 마커를 누르면 장소 이름이 보여요.`
-            : '숫자는 그날 방문 순서, 점선은 순서대로 이은 직선이에요. 도보·차량을 고르면 도로 경로로 바뀌어요.'}
+            ? `숫자는 그날 방문 순서, 실선은 ${travelMode === 'driving' ? '차량' : '도보'} 도로 경로예요.${travelMode === 'walking' && hasAirport ? ' 공항 구간은 차량 경로예요.' : ''}`
+            : '숫자는 그날 방문 순서, 점선은 순서대로 이은 직선이에요.'}
       </p>
-    </div>
+    </>
   );
 }
