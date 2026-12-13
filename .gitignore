@@ -33,3 +33,4 @@ dist-ssr
 # Claude Code 로컬 설정·외부 스킬
 .claude/
 skills-lock.json
+.mcp.json
