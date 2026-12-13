@@ -1,0 +1,63 @@
+@use '../../styles/tokens' as *;
+
+.wrap {
+  width: 100%;
+}
+
+.toggle {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 28px;
+  font-size: 0.75rem;
+  color: $text-sub;
+  text-decoration: underline;
+
+  @include mobile {
+    min-height: 36px;
+  }
+}
+
+.list {
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid $border;
+  }
+
+  li > button {
+    @include reset-button;
+    min-height: 36px;
+    padding: 0 0.6rem;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    font-size: 0.8rem;
+    white-space: nowrap;
+
+    @include mobile {
+      min-height: 44px;
+    }
+  }
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  > span {
+    font-size: 0.72rem;
+    color: $text-sub;
+  }
+}
+
+.name {
+  font-size: 0.85rem;
+  font-weight: 600;
+}

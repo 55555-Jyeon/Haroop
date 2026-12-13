@@ -428,6 +428,7 @@
 
 .gap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
   padding: 0.4rem 0.6rem;
@@ -435,22 +436,22 @@
   border-radius: $radius-sm;
   font-size: 0.85rem;
 
-  svg {
+  > svg {
     color: #fbbf24;
     flex-shrink: 0;
   }
 
-  span {
+  > span {
     flex: 1;
   }
 
-  em {
+  > span em {
     font-style: normal;
     color: $text-sub;
     margin-left: 0.25rem;
   }
 
-  button {
+  > button {
     @include reset-button;
     min-height: 32px;
     padding: 0 0.6rem;

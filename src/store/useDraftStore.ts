@@ -3,6 +3,7 @@ import { airportPlace, findAirport } from '../lib/airports';
 import { draftCounts, requestDraft, resolveSuggestions, SPARE_COUNT } from '../lib/draft';
 import { DEFAULT_PREFS } from '../lib/prefs';
 import { tripDayCount } from '../lib/trip';
+import { fillMeals } from '../lib/variety';
 import { usePlaceStore } from './usePlaceStore';
 
 export interface DraftJob {
@@ -48,13 +49,14 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
       const kept = folder.places.filter((p) => p.pinned !== false);
       const excluded = folder.excluded ?? [];
       const prefs = folder.prefs ?? DEFAULT_PREFS;
+      const counts = draftCounts(trip, prefs, kept);
       const result = await requestDraft(
         {
           city: airport.city,
           country: airport.country,
           days: tripDayCount(trip.startDate, trip.endDate),
           concept: folder.concept ?? '',
-          ...draftCounts(trip, prefs, kept),
+          ...counts,
           pace: prefs.pace,
           interests: prefs.interests,
           ...(prefs.companion ? { companion: prefs.companion } : {}),
@@ -79,7 +81,8 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
       if (signal.aborted) return;
       if (found.places.length === 0) return report('error', '지도에서 확인된 곳이 없어요. 컨셉을 바꿔 다시 시도해 주세요.');
 
-      usePlaceStore.getState().applyDraft(folderId, found);
+      // 지도에서 못 찾은 식당이 있으면 확인된 후보로 끼니를 채운다
+      usePlaceStore.getState().applyDraft(folderId, fillMeals(found.places, found.spares, counts.meals));
       report('done', found.missed ? `지도에서 확인되지 않은 ${found.missed}곳은 뺐어요.` : '초안을 만들었어요.');
     } catch {
       report('error', ERRORS.error);

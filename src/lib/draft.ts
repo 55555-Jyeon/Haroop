@@ -6,8 +6,8 @@ import { DEFAULT_PREFS } from './prefs';
 import { isMeal, MEALS, parseSlot, type MealType, type SlotType } from './slots';
 import { dayHours } from './trip';
 
-export const SPARE_COUNT = 6;
-const MAX_SUGGESTIONS = 40;
+export const SPARE_COUNT = 16;
+const MAX_SUGGESTIONS = 50;
 /** 하루 장소 수를 다 채우는 활동 시간 */
 const FULL_DAY_HOURS = 12;
 /** 도착 공항에서 이보다 먼 검색 결과는 같은 이름의 다른 곳으로 본다 */

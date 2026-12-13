@@ -39,7 +39,9 @@ import {
 } from '../../lib/travelTimesApi';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { DayTravelType, Itinerary, Place } from '../../types';
+import { alternativesFor } from '../../lib/variety';
 import { AddToDayDialog } from '../AddToDayDialog';
+import { Alternatives } from '../Alternatives';
 import { PlaceActions } from '../PlaceActions';
 import { PlaceLinks } from '../PlaceLinks';
 import { TransitInput } from '../TransitInput';
@@ -124,6 +126,9 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const setDayStart = usePlaceStore((s) => s.setDayStart);
   const dayBreakfast = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayBreakfast);
   const setDayBreakfast = usePlaceStore((s) => s.setDayBreakfast);
+  const spares = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.spares);
+  const addPlaceToDay = usePlaceStore((s) => s.addPlaceToDay);
+  const swapPlace = usePlaceStore((s) => s.swapPlace);
   const country = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.country);
   const city = (trip && findAirport(trip.destinationCode)?.city) ?? country ?? '';
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -190,6 +195,15 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
         <button type="button" onClick={() => setAdding({ day, meal })}>
           식당 정하기
         </button>
+      )}
+      {canEdit && (
+        <Alternatives
+          label="추천 식당"
+          places={(spares ?? []).filter((p) => p.slot === meal)}
+          city={city}
+          addLabel="넣기"
+          onAdd={(place) => addPlaceToDay(folderId, place, day, meal)}
+        />
       )}
     </li>
   );
@@ -570,6 +584,21 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                             time={times[stop.key]}
                             visit={visits?.[place.id]}
                             onChange={canEdit ? (patch) => setVisit(folderId, place.id, patch) : undefined}
+                          />
+                        )}
+                        {canEdit && !checking && !isAnchor && (
+                          <Alternatives
+                            label={isMeal(place.slot) ? `다른 ${SLOT_LABELS[place.slot]} 식당` : `다른 ${place.category}`}
+                            places={alternativesFor(spares, place)}
+                            city={city}
+                            from={place}
+                            onSwap={(other) => swapPlace(folderId, place.id, other, day.day)}
+                            // 식당은 한 끼에 한 곳이라 바꾸기만 한다
+                            onAdd={
+                              isMeal(place.slot)
+                                ? undefined
+                                : (other) => addPlaceToDay(folderId, other, day.day, undefined, place.id)
+                            }
                           />
                         )}
                         {checking && !isAnchor && (

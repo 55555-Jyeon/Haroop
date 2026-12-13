@@ -1,6 +1,7 @@
 import type { TripInfo } from '../types';
 import { centroidOf, haversineKm, type LatLng } from './geo';
 import { dayWindow, tripDayCount } from './trip';
+import { isOnePerDay } from './variety';
 
 /** 하루 중 어울리는 시간대. 순서대로 앞선다 */
 export const SLOTS = ['breakfast', 'morning', 'lunch', 'afternoon', 'dinner', 'night'] as const;
@@ -86,5 +87,37 @@ export function balanceSlots<T extends LatLng & { slot?: SlotType }>(
       }
     });
   }
+  return days;
+}
+
+/**
+ * 하루에 하나만 둘 종류(공원 등)가 한 날에 겹치면, 그 종류가 없는 날의 장소와 맞바꾼다.
+ * 식사와 날짜별 장소 수는 그대로이고, 동선이 가장 덜 늘어나는 짝을 고른다.
+ */
+export function balanceCategories<T extends LatLng & { slot?: SlotType; category?: string }>(groups: T[][]): T[][] {
+  const days = groups.map((g) => [...g]);
+  const count = (day: number, category: string) => days[day].filter((p) => isOnePerDay(p) && p.category === category).length;
+
+  days.forEach((_, source) => {
+    for (let out = 0; out < days[source].length; out++) {
+      const p = days[source][out];
+      if (!isOnePerDay(p) || count(source, p.category!) < 2) continue;
+      let best: { target: number; back: number; delta: number } | undefined;
+      const home = centroidOf(days[source]);
+      days.forEach((group, target) => {
+        if (target === source || count(target, p.category!) > 0) return;
+        const away = centroidOf(group);
+        group.forEach((q, back) => {
+          // 식사와 야경 시간대는 이미 날마다 나눠 둔 것이라 건드리지 않는다
+          if (isMeal(q.slot) || (q.slot === 'night') !== (p.slot === 'night')) return;
+          if (isOnePerDay(q) && count(source, q.category!) > 0) return;
+          const delta = haversineKm(p, away) + haversineKm(q, home) - haversineKm(p, home) - haversineKm(q, away);
+          if (!best || delta < best.delta) best = { target, back, delta };
+        });
+      });
+      if (!best) continue;
+      [days[source][out], days[best.target][best.back]] = [days[best.target][best.back], p];
+    }
+  });
   return days;
 }

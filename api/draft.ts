@@ -4,7 +4,7 @@
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-const MAX_PLACES = 40;
+const MAX_PLACES = 50;
 const TIMEOUT_MS = 45_000;
 /** Gemini 무료 등급은 붐빌 때 503을 자주 줘서, 간격을 두고 다시 시도한다 */
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
@@ -20,6 +20,8 @@ const SYSTEM_PROMPT = `당신은 여행 장소를 골라 주는 플래너입니�
   식당 meals.breakfast·meals.lunch·meals.dinner개(slot은 각각 breakfast·lunch·dinner)로 정확히 나눕니다.
 - pace(relaxed 여유롭게, normal 적당히, packed 알차게), interests(관심사), companion(동행)에 맞춰 고릅니다.
 - food가 hotspot이면 평판이 좋은 식당을, easy면 둘러볼 곳 가까이의 가기 편한 식당을 고릅니다.
+- 하루에 비슷한 곳이 몰리지 않게 합니다. 공원·박물관·카페처럼 같은 category는 일정용에 days개를 넘기지 않습니다(관광지·음식점 제외).
+- spare(예비 후보)는 사용자가 바꿔 고를 수 있게, 일정용에 고른 category마다 2개 안팎, 식당은 끼니(slot)마다 2개 안팎을 같은 category 이름으로 넣습니다.
 - walk가 little이면 서로 가깝고 많이 걷지 않는 곳 위주로 고릅니다.
 - 컨셉에 맞추고, 서로 가까운 곳을 묶어 다닐 수 있게 합니다.
 - pinned는 이미 가기로 한 곳, excluded는 가지 않기로 한 곳입니다. 둘 다 다시 고르지 않습니다.
@@ -92,7 +94,7 @@ export default async function handler(req: any, res: any) {
   if (!city) {
     return res.status(400).json({ error: 'INVALID_REQUEST' });
   }
-  const spareCount = bounded(body.spareCount, 0, 10);
+  const spareCount = bounded(body.spareCount, 0, 16);
   const userContent = JSON.stringify({
     city,
     country: text(body.country, 40),

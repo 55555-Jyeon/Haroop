@@ -1,11 +1,12 @@
 import type { ItineraryDay, Place } from '../types';
 import { mealIndex } from './meals';
-import { balanceSlots, isMeal, MEALS, slotRank, type SlotType } from './slots';
+import { balanceCategories, balanceSlots, isMeal, MEALS, slotRank, type SlotType } from './slots';
 import { MAX_TRIP_DAYS } from './trip';
 import { centroidOf, haversineKm, type LatLng } from './geo';
 
 export interface RoutePoint extends LatLng {
   id: string;
+  category?: string;
   slot?: SlotType;
 }
 
@@ -309,9 +310,11 @@ function buildPlannedDays(places: RoutePoint[], plans: DayPlan[]): ItineraryDay[
     active.map((i) => seeds.get(i)!),
     active.map((i) => plans[i].capacity),
   );
-  const groups = balanceSlots(
-    clustered,
-    active.map((i) => plans[i].slots),
+  const groups = balanceCategories(
+    balanceSlots(
+      clustered,
+      active.map((i) => plans[i].slots),
+    ),
   );
   const byDay = new Map(active.map((day, c) => [day, groups[c]]));
 
@@ -348,7 +351,7 @@ export function buildItinerary(
   if (places.length === 0) return [];
   if (plans?.length) return buildPlannedDays(places, plans);
   const dayCount = clampDayCount(requestedDays, places.length);
-  const groups = orderGroups(clusterBalanced(places, dayCount));
+  const groups = orderGroups(balanceCategories(clusterBalanced(places, dayCount)));
   const ends = roundTrip(lodging);
   return groups.map((group, i) => toItineraryDay(i + 1, orderRoute(group, ends), ends));
 }

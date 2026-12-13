@@ -94,8 +94,15 @@ export function blankItinerary(trip: TripInfo): Itinerary {
   };
 }
 
-/** 그날에 장소를 넣는다. 다른 날에 있던 곳이면 옮긴다. meal이 있으면 그 끼니의 식당이 된다 */
-export function addToDay(folder: Folder, place: Place, day: number, meal?: MealType, now = Date.now()): Folder {
+/** 그날에 장소를 넣는다. 다른 날에 있던 곳이면 옮긴다. meal이 있으면 그 끼니의 식당, afterId가 있으면 그 뒤 */
+export function addToDay(
+  folder: Folder,
+  place: Place,
+  day: number,
+  meal?: MealType,
+  now = Date.now(),
+  afterId?: string,
+): Folder {
   const itinerary = folder.itinerary ?? (folder.trip && blankItinerary(folder.trip));
   const to = itinerary?.days.findIndex((d) => d.day === day) ?? -1;
   if (!itinerary || to < 0 || folder.lodging?.id === place.id) return folder;
@@ -109,7 +116,8 @@ export function addToDay(folder: Folder, place: Place, day: number, meal?: MealT
     : [...folder.places, added];
 
   const routes = routesOf(itinerary, places).map((route) => route.filter((p) => p.id !== added.id));
-  routes[to].splice(insertIndex(routes[to], meal), 0, added);
+  const after = routes[to].findIndex((p) => p.id === afterId);
+  routes[to].splice(after < 0 ? insertIndex(routes[to], meal) : after + 1, 0, added);
   const next = {
     ...folder,
     places,
@@ -117,4 +125,17 @@ export function addToDay(folder: Folder, place: Place, day: number, meal?: MealT
     ...(folder.excluded ? { excluded: folder.excluded.filter((p) => p.id !== added.id) } : {}),
   };
   return { ...next, itinerary: toManual(next, itinerary, routes, now) };
+}
+
+/** 그날의 한 곳을 후보로 바꾼다. 빠진 곳은 '뺀 곳'이 아니라 후보로 남겨 다시 고를 수 있게 한다 */
+export function swapInDay(folder: Folder, oldId: string, place: Place, day: number, now = Date.now()): Folder {
+  const old = folder.places.find((p) => p.id === oldId);
+  if (!old || oldId === place.id) return folder;
+  const meal = isMeal(old.slot) ? old.slot : undefined;
+  const added = addToDay(folder, place, day, meal, now, oldId);
+  if (added === folder) return folder;
+  const places = added.places.filter((p) => p.id !== oldId);
+  const { pinned: _pinned, ...spare } = old;
+  const next = { ...added, places, spares: [...(added.spares ?? []), spare] };
+  return { ...next, itinerary: toManual(next, added.itinerary!, routesOf(added.itinerary!, places), now) };
 }

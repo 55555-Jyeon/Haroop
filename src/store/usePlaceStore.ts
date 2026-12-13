@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { TravelModeType } from '../lib/googleMaps';
-import { addToDay, movePlace } from '../lib/manualPlan';
+import { addToDay, movePlace, swapInDay } from '../lib/manualPlan';
+import { capByCategory } from '../lib/variety';
 import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
 import { tripDayCount } from '../lib/trip';
@@ -24,7 +25,9 @@ interface PlaceStore {
   /** 하루 시작 시각. null이면 기본값으로 */
   setDayStart: (folderId: string, day: number, minutes: number | null) => void;
   /** 일정의 day일에 장소를 넣는다. meal이 있으면 그 끼니의 식당 */
-  addPlaceToDay: (folderId: string, place: Place, day: number, meal?: MealType) => void;
+  addPlaceToDay: (folderId: string, place: Place, day: number, meal?: MealType, afterId?: string) => void;
+  /** 일정의 한 곳을 다른 후보로 바꾼다 */
+  swapPlace: (folderId: string, oldId: string, place: Place, day: number) => void;
   /** 여행 구간·날짜·항공편 저장. 구간·날짜가 바뀌면 일정을 지우고, 항공 시각이 바뀌면 다시 계산 */
   setTrip: (id: string, trip: TripInfo, labels?: { name?: string; country?: string }) => void;
   renameFolder: (id: string, name: string, country: string) => void;
@@ -221,14 +224,16 @@ export const usePlaceStore = create<PlaceStore>()(
                 taken.push(p);
                 return true;
               });
-            const added = takeNew(draft.places).map((p) => ({ ...p, pinned: false }));
+            const days = folder.trip ? tripDayCount(folder.trip.startDate, folder.trip.endDate) : 1;
+            // 같은 종류(공원 등)가 몰리면 넘치는 것은 후보로 돌린다
+            const fresh = capByCategory(takeNew(draft.places), days, kept);
+            const added = fresh.kept.map((p) => ({ ...p, pinned: false }));
             const next = {
               ...folder,
               places: [...kept, ...added],
-              spares: takeNew(draft.spares),
+              spares: [...fresh.extra, ...takeNew(draft.spares)],
             };
             if (next.itinerary?.manual) return reroute(next);
-            const days = next.trip ? tripDayCount(next.trip.startDate, next.trip.endDate) : 1;
             return { ...next, itinerary: planItinerary(next, days) };
           }),
         })),
@@ -238,9 +243,14 @@ export const usePlaceStore = create<PlaceStore>()(
           folders: editFolder(state, folderId, (folder) => movePlace(folder, placeId, toDay, toIndex)),
         })),
 
-      addPlaceToDay: (folderId, place, day, meal) =>
+      addPlaceToDay: (folderId, place, day, meal, afterId) =>
         set((state) => ({
-          folders: editFolder(state, folderId, (folder) => addToDay(folder, place, day, meal)),
+          folders: editFolder(state, folderId, (folder) => addToDay(folder, place, day, meal, Date.now(), afterId)),
+        })),
+
+      swapPlace: (folderId, oldId, place, day) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => swapInDay(folder, oldId, place, day)),
         })),
 
       setPrefs: (folderId, prefs) =>
