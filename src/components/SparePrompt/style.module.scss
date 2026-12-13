@@ -23,6 +23,7 @@
   button {
     @include reset-button;
     background: $primary;
+    color: $on-primary;
     border-radius: $radius-sm;
     padding: 0.4rem 0.9rem;
     font-weight: 700;

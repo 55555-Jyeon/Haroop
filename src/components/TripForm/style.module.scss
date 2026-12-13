@@ -48,8 +48,10 @@
 
 .submit {
   @include reset-button;
+  min-height: 44px;
   background: $primary;
+  color: $on-primary;
   border-radius: $radius-sm;
-  padding: 0.65rem 1.4rem;
+  padding: 0 1.4rem;
   font-weight: 700;
 }
