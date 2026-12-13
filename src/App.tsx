@@ -51,7 +51,7 @@ export default function App() {
         <a className={styles.logo} href={HOME_HASH}>
           <Navigation size={18} />
           <span>
-            Travel Scrap<span className={styles.logoRest}> & AI Planner</span>
+            Fast Travel<span className={styles.logoRest}> Planner</span>
           </span>
         </a>
         <div className={styles.actions}>
