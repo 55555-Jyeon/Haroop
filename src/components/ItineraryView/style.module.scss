@@ -390,7 +390,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  margin-left: auto;
   min-height: 36px;
   padding: 0 0.8rem;
   border: 1px solid $border;
@@ -530,4 +529,60 @@
 .estimated {
   font-size: 0.75rem;
   color: $text-sub;
+}
+
+.modeButtons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.skipped {
+  > button:first-child,
+  > span:first-child {
+    text-decoration: line-through;
+    color: $text-sub;
+  }
+}
+
+.doneBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: #4ade80;
+}
+
+.skippedBadge {
+  color: $text-sub;
+}
+
+.checkRow {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+
+  button {
+    @include reset-button;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    flex: 1;
+    min-height: 44px;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    font-size: 0.85rem;
+  }
+
+  .checkOn {
+    background: #15803d;
+    border-color: #15803d;
+    color: #fff;
+  }
+
+  .skipOn {
+    background: $border;
+    color: #fff;
+  }
 }

@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { dayColor } from '../../lib/mapLayers';
-import { BedDouble, Check, ExternalLink, Lightbulb, Pencil, Plane, Plus, Utensils } from 'lucide-react';
+import { BedDouble, Check, ExternalLink, Lightbulb, ListChecks, Pencil, Plane, Plus, Utensils, X } from 'lucide-react';
 import { isAirport, legMode, requestDayTravel } from '../../lib/airportLegs';
 import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
@@ -104,8 +104,10 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
-  const [localEditing, setLocalEditing] = useState(false);
-  const editing = canEdit && (isShared || localEditing);
+  const [localMode, setLocalMode] = useState<'view' | 'edit' | 'check'>('view');
+  // 순서를 고치는 모드와 다녀온 곳을 표시하는 모드는 따로다
+  const checking = canEdit && localMode === 'check';
+  const editing = canEdit && !checking && (isShared || localMode === 'edit');
   const [adding, setAdding] = useState<{ day: number; meal?: MealType } | null>(null);
   const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
   const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
@@ -273,17 +275,30 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           </span>
         )}
         {itinerary.summary && <p className={styles.summary}>{itinerary.summary}</p>}
-        {!isShared && canEdit && places.length > 0 && (
-          <button
-            type="button"
-            className={clsx(styles.editButton, { [styles.editDone]: localEditing })}
-            onClick={() => setLocalEditing(!localEditing)}
-          >
-            {localEditing ? <Check size={15} /> : <Pencil size={14} />} {localEditing ? '완료' : '일정 수정'}
-          </button>
+        {canEdit && places.length > 0 && (
+          <div className={styles.modeButtons}>
+            <button
+              type="button"
+              className={clsx(styles.editButton, { [styles.editDone]: checking })}
+              onClick={() => setLocalMode(checking ? 'view' : 'check')}
+            >
+              {checking ? <Check size={15} /> : <ListChecks size={15} />} {checking ? '체크 완료' : '방문 체크'}
+            </button>
+            {!isShared && (
+              <button
+                type="button"
+                className={clsx(styles.editButton, { [styles.editDone]: localMode === 'edit' })}
+                onClick={() => setLocalMode(localMode === 'edit' ? 'view' : 'edit')}
+              >
+                {localMode === 'edit' ? <Check size={15} /> : <Pencil size={14} />}{' '}
+                {localMode === 'edit' ? '완료' : '일정 수정'}
+              </button>
+            )}
+          </div>
         )}
       </div>
 
+      {checking && <p className={styles.editHint}>다녀온 곳을 눌러 표시하세요. 안 간 곳은 시간 계산에서 빠져요.</p>}
       {editing && <p className={styles.editHint}>손잡이를 끌거나 [옮기기]로 순서와 날짜를 바꿀 수 있어요.</p>}
 
       <div className={styles.modeRow}>
@@ -335,6 +350,8 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           const sightCount = route.filter((p) => !isMeal(p.slot)).length;
           const mealCount = visitCount - sightCount;
           const gaps = mealGaps(route, mealsFor(trip, dayIndex, prefs));
+          const marked = route.some((p) => visits?.[p.id]?.done);
+          const visited = route.filter((p) => visits?.[p.id]?.done === 'visited').length;
           const ends = dayEnds(day, itinerary.lodging);
           const stops = toStops(route, ends);
           // 직선 거리도 화면 순서(시작점 → … → 끝점)에 맞춘다 (받아 온 이동 시간 구간과 같은 순서)
@@ -424,7 +441,11 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                 <span className={styles.total}>
                   {route.length === 0
                     ? '자유 일정'
-                    : [sightCount && `${sightCount}곳`, mealCount && `식사 ${mealCount}`, timeLabel]
+                    : [
+                        sightCount && `${sightCount}곳`,
+                        mealCount && `식사 ${mealCount}`,
+                        checking || marked ? `다녀옴 ${visited}/${route.length}` : timeLabel,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                 </span>
@@ -472,6 +493,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                   const nextMode = next ? legMode(mode, place, next) : mode;
                   const legUrl = next ? buildDirectionsUrl([place, next], nextMode) : null;
                   const isAnchor = stop.order === null;
+                  const done = isAnchor ? undefined : visits?.[place.id]?.done;
                   const route = next ? transitLines?.[transitKey(place.id, next.id)] : undefined;
                   // 반대 방향으로 조회해 둔 값이면 노선 순서를 뒤집는다
                   const lines = route && (route.from === place.id ? route.lines : [...route.lines].reverse());
@@ -480,7 +502,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                       <span className={clsx(styles.order, { [styles.lodgingOrder]: isAnchor })}>
                         {!isAnchor ? stop.order : isAirport(place) ? <Plane size={14} /> : <BedDouble size={14} />}
                       </span>
-                      <div className={styles.stopInfo}>
+                      <div className={clsx(styles.stopInfo, { [styles.skipped]: done === 'skipped' })}>
                         {isAirport(place) ? (
                           <span className={styles.stopName}>{place.name}</span>
                         ) : (
@@ -491,6 +513,12 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                           <span className={clsx(styles.slot, { [styles.mealSlot]: isMeal(place.slot) })}>
                             {isMeal(place.slot) && <Utensils size={11} />}
                             {SLOT_LABELS[place.slot]}
+                          </span>
+                        )}
+                        {done && (
+                          <span className={clsx(styles.doneBadge, { [styles.skippedBadge]: done === 'skipped' })}>
+                            {done === 'visited' ? <Check size={11} /> : <X size={11} />}
+                            {done === 'visited' ? '다녀옴' : '안 감'}
                           </span>
                         )}
                         {!isAnchor && place.note && <span className={styles.stopNote}>{place.note}</span>}
@@ -506,6 +534,22 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                             visit={visits?.[place.id]}
                             onChange={canEdit ? (patch) => setVisit(folderId, place.id, patch) : undefined}
                           />
+                        )}
+                        {checking && !isAnchor && (
+                          <span className={styles.checkRow} role="group" aria-label={`${place.name} 방문 여부`}>
+                            {(['visited', 'skipped'] as const).map((value) => (
+                              <button
+                                key={value}
+                                type="button"
+                                aria-pressed={done === value}
+                                className={clsx({ [styles.checkOn]: done === value && value === 'visited', [styles.skipOn]: done === value && value === 'skipped' })}
+                                onClick={() => setVisit(folderId, place.id, { done: done === value ? undefined : value })}
+                              >
+                                {value === 'visited' ? <Check size={15} /> : <X size={15} />}
+                                {value === 'visited' ? '갔어요' : '안 갔어요'}
+                              </button>
+                            ))}
+                          </span>
                         )}
                         {editing && !isAnchor && (
                           <span className={styles.stopActions}>
