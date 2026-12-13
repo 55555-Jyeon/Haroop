@@ -17,7 +17,9 @@ import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
+import { buildSchedule, estimateMinutes, formatClock, parseClock, type ScheduleItemType } from '../../lib/schedule';
 import { sumTransit, transitKey } from '../../lib/transit';
+import { dayWindow, tripDayCount } from '../../lib/trip';
 import { requestTransit, sampleDeparture } from '../../lib/transitApi';
 import clsx from 'clsx';
 import { buildDirectionsUrl, MAX_WAYPOINTS, type TravelModeType } from '../../lib/googleMaps';
@@ -34,6 +36,7 @@ import { AddToDayDialog } from '../AddToDayDialog';
 import { PlaceActions } from '../PlaceActions';
 import { PlaceLinks } from '../PlaceLinks';
 import { TransitInput } from '../TransitInput';
+import { StopTime } from '../StopTime';
 import { MoveMenu } from './MoveMenu';
 import { DroppableDay, SortableStop } from './Sortable';
 import styles from './style.module.scss';
@@ -106,6 +109,10 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const [adding, setAdding] = useState<{ day: number; meal?: MealType } | null>(null);
   const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
   const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
+  const visits = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.visits);
+  const dayStarts = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayStarts);
+  const setVisit = usePlaceStore((s) => s.setVisit);
+  const setDayStart = usePlaceStore((s) => s.setDayStart);
   const country = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.country);
   const city = (trip && findAirport(trip.destinationCode)?.city) ?? country ?? '';
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -154,11 +161,16 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
     return !failure;
   };
 
-  const mealGap = (day: number, meal: MealType) => (
+  const mealGap = (day: number, meal: MealType, time?: { arrive: number; leave: number }) => (
     <li key={`gap-${meal}`} className={styles.gap}>
       <Utensils size={15} />
       <span>
         {SLOT_LABELS[meal]} <em>식당 미정</em>
+        {time && (
+          <em>
+            {formatClock(time.arrive)} – {formatClock(time.leave)}
+          </em>
+        )}
       </span>
       {canEdit && (
         <button type="button" onClick={() => setAdding({ day, meal })}>
@@ -358,6 +370,44 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
               ? `${hasDrivingLeg ? '도보·차량' : MODE_LABEL[mode]} ${formatDuration(totalSec)}`
               : `직선 ${formatKm(day.totalKm)}`;
 
+          // 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼운다
+          const items: ScheduleItemType[] = stops.map((s) => ({
+            kind: 'place',
+            key: s.key,
+            place: s.place,
+            anchor: s.order === null,
+          }));
+          const firstVisit = stops.length && stops[0].order === null ? 1 : 0;
+          [...gaps].reverse().forEach((gap) => {
+            const at = route.length ? firstVisit + gap.index : 0;
+            items.splice(at, 0, { kind: 'gap', key: `gap-${gap.meal}`, meal: gap.meal });
+          });
+          // 첫날은 도착 시각 뒤부터
+          const dayStart =
+            dayStarts?.[day.day] ??
+            Math.round((trip ? dayWindow(trip, dayIndex, tripDayCount(trip.startDate, trip.endDate)).start : 9) * 60);
+          const { times, estimated } = buildSchedule(items, {
+            start: dayStart,
+            visits,
+            travel: (from, to) => {
+              const next = legMode(mode, from, to);
+              const entered = next === 'transit' ? transitMinutes?.[transitKey(from.id, to.id)] : undefined;
+              if (entered !== undefined) return { minutes: entered, estimated: false };
+              // 받아 둔 이동 시간은 일정 순서의 이웃한 구간에만 있다
+              const at = stops.findIndex((s) => s.place.id === from.id);
+              const leg = stops[at + 1]?.place.id === to.id ? legs?.[at] : undefined;
+              return leg
+                ? { minutes: Math.max(1, Math.round(leg.durationSec / 60)), estimated: false }
+                : { minutes: estimateMinutes(from, to, next), estimated: true };
+            },
+          });
+          const last = stops[stops.length - 1];
+          const endPlace = last?.key === 'end' ? last.place : undefined;
+          const endTime = endPlace ? times.end : undefined;
+          const departure = dayIndex === itinerary.days.length - 1 ? parseClock(trip?.departureTime ?? '') : undefined;
+          // 출발 2시간 전에는 공항에 있어야 한다
+          const late = Boolean(endTime && departure !== undefined && endTime.arrive > departure - 120);
+
           return (
             <DroppableDay
               key={day.day}
@@ -381,6 +431,17 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
               </div>
 
               {sightCount > CROWDED_PLACES && <p className={styles.crowded}>하루에 돌기엔 빡빡해요.</p>}
+
+              {canEdit && route.length + gaps.length > 0 && (
+                <label className={styles.dayStart}>
+                  하루 시작
+                  <input
+                    type="time"
+                    value={formatClock(dayStart).slice(-5)}
+                    onChange={(e) => setDayStart(folderId, day.day, parseClock(e.target.value) ?? null)}
+                  />
+                </label>
+              )}
 
               {canEdit && emptyLegs.length > 0 && (
                 <button
@@ -433,6 +494,19 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                           </span>
                         )}
                         {!isAnchor && place.note && <span className={styles.stopNote}>{place.note}</span>}
+                        {isAnchor && times[stop.key] && (
+                          <span className={styles.anchorTime}>
+                            {formatClock(times[stop.key].arrive)} {stop.key === 'start' ? '출발' : '도착 예정'}
+                          </span>
+                        )}
+                        {!isAnchor && times[stop.key] && (
+                          <StopTime
+                            name={place.name}
+                            time={times[stop.key]}
+                            visit={visits?.[place.id]}
+                            onChange={canEdit ? (patch) => setVisit(folderId, place.id, patch) : undefined}
+                          />
+                        )}
                         {editing && !isAnchor && (
                           <span className={styles.stopActions}>
                             <PlaceActions folderId={folderId} place={place} />
@@ -486,7 +560,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                   );
                   return (
                     <Fragment key={stop.key}>
-                      {before.map((gap) => mealGap(day.day, gap.meal))}
+                      {before.map((gap) => mealGap(day.day, gap.meal, times[`gap-${gap.meal}`]))}
                       {stop.order === null ? (
                         <li className={styles.stop}>{body}</li>
                       ) : (
@@ -507,9 +581,23 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                 {/* 앞의 장소가 끝이거나 장소가 없는 날의 남은 끼니 */}
                 {gaps
                   .filter((gap) => gap.index === visitCount && !stops.some((s) => s.key === 'end'))
-                  .map((gap) => mealGap(day.day, gap.meal))}
+                  .map((gap) => mealGap(day.day, gap.meal, times[`gap-${gap.meal}`]))}
               </ol>
               </SortableContext>
+
+              {endPlace && endTime && (
+                <p className={clsx(styles.dayEnd, { [styles.late]: late })}>
+                  {isAirport(endPlace) ? '공항' : '숙소'} 도착 예정 <strong>{formatClock(endTime.arrive)}</strong>
+                  {late && ' · 비행기 시간(2시간 전)보다 늦어요'}
+                </p>
+              )}
+              {!endPlace && route.length > 0 && (
+                <p className={styles.dayEnd}>
+                  마지막 일정 끝{' '}
+                  <strong>{formatClock(Math.max(dayStart, ...Object.values(times).map((t) => t.leave)))}</strong>
+                </p>
+              )}
+              {estimated && <p className={styles.estimated}>이동 시간 일부는 직선 거리로 어림했어요.</p>}
 
               {canEdit && (
                 <button type="button" className={styles.addToDay} onClick={() => setAdding({ day: day.day })}>

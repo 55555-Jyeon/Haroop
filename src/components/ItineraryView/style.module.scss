@@ -482,3 +482,52 @@
     min-height: 44px;
   }
 }
+
+.dayStart {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: $text-sub;
+
+  input {
+    color-scheme: dark;
+    background: $surface;
+    color: $text-main;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    min-height: 32px;
+    padding: 0 0.5rem;
+
+    @include mobile {
+      min-height: 40px;
+    }
+  }
+}
+
+.anchorTime {
+  width: 100%;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: #93c5fd;
+}
+
+.dayEnd {
+  font-size: 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: $radius-sm;
+  background: rgba($primary, 0.12);
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.late {
+  background: rgba($danger, 0.18);
+}
+
+.estimated {
+  font-size: 0.75rem;
+  color: $text-sub;
+}

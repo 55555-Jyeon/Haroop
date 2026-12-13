@@ -6,7 +6,7 @@ import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
 import { tripDayCount } from '../lib/trip';
 import { isSamePlace } from '../lib/samePlace';
-import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo, TripPrefs } from '../types';
+import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo, TripPrefs, VisitType } from '../types';
 
 export type { Folder, Place } from '../types';
 
@@ -18,6 +18,10 @@ interface PlaceStore {
   readOnlyIds: string[];
   createTrip: (name: string, country: string, trip: TripInfo, concept?: string, prefs?: TripPrefs) => string;
   setPrefs: (folderId: string, prefs: TripPrefs) => void;
+  /** 방문 기록을 고친다. undefined를 주면 그 값을 지운다 */
+  setVisit: (folderId: string, placeId: string, patch: VisitType) => void;
+  /** 하루 시작 시각. null이면 기본값으로 */
+  setDayStart: (folderId: string, day: number, minutes: number | null) => void;
   /** 일정의 day일에 장소를 넣는다. meal이 있으면 그 끼니의 식당 */
   addPlaceToDay: (folderId: string, place: Place, day: number, meal?: MealType) => void;
   /** 여행 구간·날짜·항공편 저장. 구간·날짜가 바뀌면 일정을 지우고, 항공 시각이 바뀌면 다시 계산 */
@@ -241,6 +245,25 @@ export const usePlaceStore = create<PlaceStore>()(
       setPrefs: (folderId, prefs) =>
         set((state) => ({
           folders: editFolder(state, folderId, (folder) => ({ ...folder, prefs })),
+        })),
+
+      setVisit: (folderId, placeId, patch) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => {
+            const next = Object.fromEntries(
+              Object.entries({ ...folder.visits?.[placeId], ...patch }).filter(([, v]) => v !== undefined),
+            );
+            const { [placeId]: _old, ...others } = folder.visits ?? {};
+            return { ...folder, visits: Object.keys(next).length ? { ...others, [placeId]: next } : others };
+          }),
+        })),
+
+      setDayStart: (folderId, day, minutes) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => {
+            const { [day]: _old, ...others } = folder.dayStarts ?? {};
+            return { ...folder, dayStarts: minutes === null ? others : { ...others, [day]: minutes } };
+          }),
         })),
 
       setConcept: (folderId, concept) =>

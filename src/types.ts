@@ -95,6 +95,15 @@ export interface TripPrefs {
   companion?: string;
 }
 
+/** 여행 중에 기록하는 값. 시각은 0시부터의 분 */
+export interface VisitType {
+  /** 머문 시간(분) */
+  stay?: number;
+  /** 그곳에서 나온 시각. stay보다 앞선다 */
+  leave?: number;
+  done?: 'visited' | 'skipped';
+}
+
 export interface Folder {
   id: string;
   name: string;
@@ -105,6 +114,10 @@ export interface Folder {
   /** AI 초안에 쓰는 여행 컨셉 */
   concept?: string;
   prefs?: TripPrefs;
+  /** 장소 id별 방문 기록 */
+  visits?: Record<string, VisitType>;
+  /** 일자별로 바꾼 하루 시작 시각(분) */
+  dayStarts?: Record<number, number>;
   /** 사용자가 넣은 구간별 대중교통 시간(분). 키는 transitKey(장소, 장소) */
   transitMinutes?: Record<string, number>;
   /** 자동으로 불러온 구간의 노선. from은 조회할 때의 출발 장소 id */

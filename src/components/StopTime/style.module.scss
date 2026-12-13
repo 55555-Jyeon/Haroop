@@ -1,0 +1,76 @@
+@use '../../styles/tokens' as *;
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.time {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: #93c5fd;
+  cursor: default;
+
+  small {
+    color: $text-sub;
+  }
+}
+
+button.time {
+  cursor: pointer;
+  min-height: 28px;
+  padding: 0 0.5rem;
+  border: 1px solid $border;
+  border-radius: 999px;
+
+  @include mobile {
+    min-height: 36px;
+  }
+}
+
+button.fixed {
+  border-color: $primary;
+  background: rgba($primary, 0.14);
+}
+
+.editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.7rem;
+    color: $text-sub;
+  }
+
+  select,
+  input {
+    color-scheme: dark;
+    background: $surface;
+    color: $text-main;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    min-height: 36px;
+    padding: 0 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  button {
+    @include reset-button;
+    min-height: 36px;
+    font-size: 0.8rem;
+    color: $text-sub;
+    text-decoration: underline;
+  }
+}
