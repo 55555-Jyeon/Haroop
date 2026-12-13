@@ -41,3 +41,69 @@ $panel-width: 440px;
   font: inherit;
   cursor: pointer;
 }
+
+// ── 팝업 공통 모양: 넓은 화면은 가운데 판, 좁은 화면은 아래에서 올라온 시트 ──
+$radius-panel: 20px;
+$shadow-panel: 0 10px 30px rgba(14, 20, 48, 0.18);
+
+@mixin overlay($z) {
+  position: fixed;
+  inset: 0;
+  background: rgba(14, 20, 48, 0.45);
+  z-index: $z;
+}
+
+// 좁은 화면 시트 위의 손잡이 모양
+@mixin grabber {
+  &::before {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 40px;
+    height: 4px;
+    margin: -0.5rem auto 0.25rem;
+    border-radius: 4px;
+    background: $border-strong;
+  }
+}
+
+@mixin modal($width, $z) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(#{$width}, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: $card-bg;
+  border: 1px solid $border;
+  border-radius: $radius-panel;
+  box-shadow: $shadow-panel;
+  padding: 1.25rem;
+  z-index: $z;
+
+  @include mobile {
+    top: auto;
+    left: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    max-height: 88dvh;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+    @include grabber;
+  }
+}
+
+@mixin icon-button {
+  @include reset-button;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: $surface;
+  color: $text-sub;
+}

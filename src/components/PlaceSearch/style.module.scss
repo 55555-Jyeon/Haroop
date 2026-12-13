@@ -10,6 +10,7 @@
 
   input {
     flex: 1;
+    min-height: 44px;
   }
 }
 
@@ -36,7 +37,7 @@
   list-style: none;
   margin-top: 0.75rem;
   border: 1px solid $border;
-  border-radius: $radius-sm;
+  border-radius: $radius;
   overflow: hidden;
 }
 
@@ -92,8 +93,10 @@
   color: $primary;
   border: 1px solid $primary;
   border-radius: $radius-sm;
-  padding: 0.3rem 0.6rem;
-  font-size: 0.85rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
 }

@@ -78,27 +78,15 @@
 }
 
 .overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 1300;
+  @include overlay(1300);
 }
 
 .dialog {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(420px, calc(100% - 2rem));
-  background: $card-bg;
-  border: 1px solid $border;
-  border-radius: $radius;
-  padding: 1.25rem;
-  z-index: 1301;
+  @include modal(420px, 1301);
 }
 
 .title {
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
 }
 
 .description {

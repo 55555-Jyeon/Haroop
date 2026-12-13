@@ -1,39 +1,14 @@
 @use '../../styles/tokens' as *;
 
 .overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 1300;
+  @include overlay(1300);
 }
 
 .dialog {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(480px, calc(100% - 2rem));
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
+  @include modal(480px, 1301);
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
-  background: $card-bg;
-  border: 1px solid $border;
-  border-radius: $radius;
-  padding: 1.25rem;
-  z-index: 1301;
-
-  // 모바일은 엄지가 닿는 아래에서 올라온다
-  @include mobile {
-    top: auto;
-    left: 0;
-    bottom: 0;
-    transform: none;
-    width: 100%;
-    max-height: 85dvh;
-    border-radius: $radius $radius 0 0;
-  }
 }
 
 .head {
@@ -43,14 +18,11 @@
 }
 
 .title {
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
 }
 
 .close {
-  @include reset-button;
-  display: inline-flex;
-  color: $text-sub;
-  padding: 0.5rem;
+  @include icon-button;
 }
 
 .kinds {

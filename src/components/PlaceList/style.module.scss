@@ -4,7 +4,7 @@
   margin-bottom: 1.75rem;
 
   h3 {
-    font-size: 1.05rem;
+    font-size: 0.9375rem;
   }
 }
 
@@ -25,7 +25,7 @@
 .item {
   background: $surface;
   padding: 0.8rem;
-  border-radius: $radius-sm;
+  border-radius: $radius;
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -59,15 +59,11 @@
 }
 
 .lodging {
-  @include reset-button;
-  color: $text-sub;
-  display: flex;
-  padding: 0.3rem;
-  border-radius: $radius-sm;
+  @include icon-button;
+  background: $card-bg;
 
   &:hover {
     color: $lodging;
-    background: $card-bg;
   }
 }
 
@@ -97,6 +93,9 @@
 
   button {
     @include reset-button;
+    min-height: 32px;
+    padding: 0 0.3rem;
+    font-weight: 600;
     color: $primary;
   }
 }
