@@ -319,15 +319,20 @@ export const usePlaceStore = create<PlaceStore>()(
           ),
         })),
 
-      travelMode: 'walking',
+      travelMode: 'transit',
       setTravelMode: (travelMode) => set({ travelMode }),
     }),
     {
       name: 'ftp-service:places',
-      version: 2,
-      migrate: (persisted) => {
+      version: 3,
+      migrate: (persisted, version) => {
         const state = persisted as PlaceStore;
-        return { ...state, folders: dropAirportWalking(state.folders ?? []) };
+        return {
+          ...state,
+          folders: version < 2 ? dropAirportWalking(state.folders ?? []) : (state.folders ?? []),
+          // 버전 3부터 기본이 대중교통이다. 그전의 도보는 기본값으로 저장된 것이라 함께 바꾼다
+          travelMode: (state.travelMode === 'driving' ? 'driving' : 'transit') as TravelModeType,
+        };
       },
       partialize: (state) => ({
         folders: state.folders.filter((f) => !state.sharedIds.includes(f.id)),
