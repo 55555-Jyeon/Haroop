@@ -17,7 +17,7 @@ export function PlanHeader({ folder, onAddPlaces }: PlanHeaderProps) {
   const infoHref = tripInfoHash(folder.id);
   return (
     <div className={styles.head}>
-      <a className={styles.back} href={TRIPS_HASH} aria-label="내 여행으로">
+      <a className={styles.back} href={TRIPS_HASH} aria-label="여행 목록으로">
         <ArrowLeft size={18} />
       </a>
       <div className={styles.title}>

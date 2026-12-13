@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TravelModeType } from '../lib/googleMaps';
 import { addToDay, movePlace, swapInDay } from '../lib/manualPlan';
 import { capByCategory } from '../lib/variety';
 import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
+import { PLACES_KEY, placeStorage } from '../lib/storage';
 import { tripDayCount } from '../lib/trip';
 import { isSamePlace } from '../lib/samePlace';
 import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo, TripPrefs, VisitType } from '../types';
@@ -342,7 +343,9 @@ export const usePlaceStore = create<PlaceStore>()(
       setTravelMode: (travelMode) => set({ travelMode }),
     }),
     {
-      name: 'ftp-service:places',
+      name: PLACES_KEY,
+      // 저장소가 없는 환경(테스트 등)에서는 여기서 오류를 내 저장을 건너뛴다
+      storage: createJSONStorage(() => (localStorage && sessionStorage ? placeStorage : localStorage)),
       version: 3,
       migrate: (persisted, version) => {
         const state = persisted as PlaceStore;

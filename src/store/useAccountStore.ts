@@ -1,13 +1,12 @@
 import { create } from 'zustand';
 import { cloudConfigured, loadCloud, type CloudType, type UserType } from '../lib/cloud';
+import { PLACES_KEY, SYNC_KEY } from '../lib/storage';
 import { reconcile, serialize, type SnapshotType } from '../lib/sync';
 import type { Folder } from '../types';
 import { usePlaceStore } from './usePlaceStore';
 import { useShareStore } from './useShareStore';
 
-/** 이 브라우저가 어느 계정과 맞춰져 있는지 */
-const SYNC_KEY = 'ftp-service:sync';
-/** 계정으로 옮기지 않은 여행. 로그아웃하면 다시 보여 준다 */
+/** 계정으로 옮기지 않은 임시 여행. 같은 탭에서 로그아웃하면 다시 보여 준다 */
 const GUEST_KEY = 'ftp-service:guest';
 const PUSH_DELAY_MS = 800;
 const FLUSH_TIMEOUT_MS = 8000;
@@ -45,9 +44,9 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** 보냈고 아직 응답이 없는 값. 같은 값을 또 보내지 않는다 */
 const sending = new Map<string, { json: string | null; done: Promise<void> }>();
 
-const read = <T>(key: string): T | null => {
+const read = <T>(key: string, storage: () => Storage = () => localStorage): T | null => {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null') as T | null;
+    return JSON.parse(storage().getItem(key) ?? 'null') as T | null;
   } catch {
     return null;
   }
@@ -148,11 +147,13 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     const meta = read<SyncMeta>(SYNC_KEY);
     if (!meta) return;
     const unsaved = ownFolders().filter((f) => serialize(f) !== meta.base[f.id]);
-    const guests = read<Folder[]>(GUEST_KEY) ?? [];
+    const guests = read<Folder[]>(GUEST_KEY, () => sessionStorage) ?? [];
     const taken = new Set(unsaved.map((f) => f.id));
-    setFolders([...unsaved, ...guests.filter((f) => !taken.has(f.id))]);
+    // 계정 표시를 먼저 지워야 아래 저장이 임시 저장으로 간다. 브라우저에 남은 계정의 사본도 지운다
     localStorage.removeItem(SYNC_KEY);
-    localStorage.removeItem(GUEST_KEY);
+    localStorage.removeItem(PLACES_KEY);
+    sessionStorage.removeItem(GUEST_KEY);
+    setFolders([...unsaved, ...guests.filter((f) => !taken.has(f.id))]);
     base = {};
   };
 
@@ -232,7 +233,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
       const { user } = get();
       if (!user) return;
       if (!move) {
-        localStorage.setItem(GUEST_KEY, JSON.stringify(ownFolders()));
+        sessionStorage.setItem(GUEST_KEY, JSON.stringify(ownFolders()));
         setFolders([]);
       }
       set({ pendingCount: 0 });

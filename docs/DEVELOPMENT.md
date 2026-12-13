@@ -28,7 +28,7 @@ npm run build
 
 ## 로그인·저장·공유 설정
 
-Firebase 설정이 없으면 로그인 버튼이 보이지 않고, 여행은 브라우저에만 저장된다.
+Firebase 설정이 없으면 로그인 버튼이 보이지 않고, 여행은 탭을 닫을 때까지만 남는다(sessionStorage). 로그인하면 브라우저와 계정에 저장한다(`src/lib/storage.ts`).
 
 1. Firebase 프로젝트에서 웹 앱을 등록하고 Authentication의 Google 로그인과 Firestore를 켠다.
 2. `.env.example`을 `.env.local`로 복사해 값을 채운다. Vercel 환경 변수에도 같은 이름으로 넣는다.

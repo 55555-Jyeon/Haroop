@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { findAirport } from '../../lib/airports';
 import { tripHash, TRIPS_HASH } from '../../lib/route';
 import { splitTrips, toDateString } from '../../lib/trip';
+import { useAccountStore } from '../../store/useAccountStore';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { TripPrefs } from '../../types';
@@ -16,6 +17,9 @@ export function HomePage() {
   const createTrip = usePlaceStore((s) => s.createTrip);
   const startDraft = useDraftStore((s) => s.start);
   const [next] = splitTrips(folders, toDateString(new Date())).upcoming;
+  const status = useAccountStore((s) => s.status);
+  const signIn = useAccountStore((s) => s.signIn);
+  const isSignedIn = status === 'signed-in';
 
   const [pending, setPending] = useState<{ range: TripRangeType; concept: string } | null>(null);
 
@@ -31,7 +35,7 @@ export function HomePage() {
     <div className={styles.home}>
       <div className={styles.brand}>
         <ScriptLogo />
-        <p>맑은 하루를 잇는 여행 일정</p>
+        <p>하루를 완성하는 여행 일정</p>
       </div>
 
       <section className={styles.search}>
@@ -44,7 +48,7 @@ export function HomePage() {
         />
       </section>
 
-      {folders.length > 0 && (
+      {folders.length > 0 && isSignedIn && (
         <section className={styles.section}>
           {next && (
             <>
@@ -55,6 +59,23 @@ export function HomePage() {
           <a className={styles.all} href={TRIPS_HASH}>
             내 여행 모두 보기 ({folders.length})
           </a>
+        </section>
+      )}
+
+      {folders.length > 0 && !isSignedIn && (
+        <section className={styles.section}>
+          <h2>지금 만든 여행</h2>
+          <p className={styles.temp}>
+            로그인하지 않아 저장되지 않아요. 탭을 닫으면 사라져요.
+            {status === 'signed-out' && (
+              <button type="button" onClick={() => void signIn()}>
+                로그인하고 저장하기
+              </button>
+            )}
+          </p>
+          {folders.map((folder) => (
+            <TripCard key={folder.id} folder={folder} />
+          ))}
         </section>
       )}
 

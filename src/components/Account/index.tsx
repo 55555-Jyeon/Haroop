@@ -1,7 +1,8 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { CircleUserRound, LogOut, Trash2, X } from 'lucide-react';
+import { CircleUserRound, LogOut, Map as MapIcon, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useState } from 'react';
+import { TRIPS_HASH } from '../../lib/route';
 import { useAccountStore, type SavingType } from '../../store/useAccountStore';
 import { ConfirmDialog } from './ConfirmDialog';
 import styles from './style.module.scss';
@@ -34,6 +35,11 @@ export function AccountMenu() {
         <Menu.Portal>
           <Menu.Content className={styles.menu} align="end" sideOffset={6}>
             <Menu.Label className={styles.email}>{user.email}</Menu.Label>
+            <Menu.Item className={styles.item} asChild>
+              <a href={TRIPS_HASH}>
+                <MapIcon size={14} /> 내 여행
+              </a>
+            </Menu.Item>
             <Menu.Item className={styles.item} onSelect={() => void signOut()}>
               <LogOut size={14} /> 로그아웃
             </Menu.Item>
@@ -47,7 +53,7 @@ export function AccountMenu() {
       <ConfirmDialog
         open={pendingCount > 0}
         title="이 브라우저의 여행을 계정으로 옮길까요?"
-        description={`여행 ${pendingCount}개가 있어요. 옮기면 다른 기기에서도 볼 수 있고, 옮기지 않으면 로그아웃했을 때 다시 보여요.`}
+        description={`여행 ${pendingCount}개가 있어요. 옮기면 다른 기기에서도 볼 수 있고, 옮기지 않으면 이 탭을 닫을 때 사라져요.`}
         confirmLabel="계정으로 옮기기"
         cancelLabel="옮기지 않기"
         onConfirm={() => answerMigrate(true)}
