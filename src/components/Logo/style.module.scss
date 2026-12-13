@@ -1,0 +1,25 @@
+@use '../../styles/tokens' as *;
+
+.logo {
+  height: 30px;
+  width: auto;
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink {
+  stroke: $primary;
+}
+
+.sun {
+  stroke: $sun;
+}
+
+// 고리가 겹치는 곳의 틈. 헤더 바탕색과 같아야 한다
+.gap {
+  stroke: $card-bg;
+  stroke-width: 17;
+  stroke-linecap: butt;
+}

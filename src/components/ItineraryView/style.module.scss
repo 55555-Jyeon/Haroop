@@ -23,7 +23,7 @@
 
 .aiBadge {
   background: $primary;
-  color: #fff;
+  color: $on-primary;
 }
 
 .summary {
@@ -56,7 +56,7 @@
 
 .dayLabel {
   white-space: nowrap;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--day-color, #{$primary});
 }
 
@@ -90,7 +90,7 @@
   height: 1.6rem;
   border-radius: 50%;
   background: var(--day-color, #{$primary});
-  color: #fff;
+  color: $on-primary;
   font-size: 0.8rem;
   font-weight: 700;
   display: flex;
@@ -100,7 +100,7 @@
 
 .lodgingOrder {
   background: $lodging;
-  color: #0f172a;
+  color: $on-primary;
   border-radius: 6px;
 }
 
@@ -141,13 +141,13 @@
 .legLink {
   color: $primary;
   text-decoration: none;
-  border: 1px solid rgba($primary, 0.5);
+  border: 1px solid tint($primary, 50%);
   border-radius: 999px;
   padding: 0.05rem 0.5rem;
   white-space: nowrap;
 
   &:hover {
-    background: rgba($primary, 0.15);
+    background: tint($primary, 15%);
   }
 }
 
@@ -177,7 +177,7 @@
 
 .modeActive {
   background: $primary;
-  color: #fff;
+  color: $on-primary;
 }
 
 .modeMessage {
@@ -201,7 +201,7 @@
     svg {
       flex-shrink: 0;
       margin-top: 0.15rem;
-      color: #facc15;
+      color: $accent;
     }
   }
 }
@@ -238,12 +238,12 @@
   align-self: flex-start;
   font-size: 0.8rem;
   color: $primary;
-  border: 1px solid rgba($primary, 0.5);
+  border: 1px solid tint($primary, 50%);
   border-radius: 999px;
   padding: 0.2rem 0.75rem;
 
   &:hover {
-    background: rgba($primary, 0.15);
+    background: tint($primary, 15%);
   }
 
   &:disabled {
@@ -370,7 +370,7 @@
   outline: none;
 
   &[data-highlighted] {
-    background: rgba($primary, 0.25);
+    background: tint($primary, 25%);
   }
 
   &[data-disabled] {
@@ -403,9 +403,9 @@
 }
 
 .editDone {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
+  background: $primary;
+  border-color: $primary;
+  color: $on-primary;
 }
 
 .editHint {
@@ -415,7 +415,7 @@
 }
 
 .mealStop {
-  background: rgba(#f59e0b, 0.08);
+  background: tint($accent, 8%);
   border-radius: $radius-sm;
 }
 
@@ -423,7 +423,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  color: #fbbf24;
+  color: $accent;
 }
 
 .gap {
@@ -432,12 +432,12 @@
   align-items: center;
   gap: 0.55rem;
   padding: 0.4rem 0.6rem;
-  border: 1px dashed rgba(#f59e0b, 0.5);
+  border: 1px dashed tint($accent, 50%);
   border-radius: $radius-sm;
   font-size: 0.85rem;
 
   > svg {
-    color: #fbbf24;
+    color: $accent;
     flex-shrink: 0;
   }
 
@@ -509,14 +509,14 @@
   width: 100%;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  color: #93c5fd;
+  color: $primary;
 }
 
 .dayEnd {
   font-size: 0.9rem;
   padding: 0.5rem 0.75rem;
   border-radius: $radius-sm;
-  background: rgba($primary, 0.12);
+  background: tint($primary, 12%);
 
   strong {
     font-variant-numeric: tabular-nums;
@@ -524,7 +524,7 @@
 }
 
 .late {
-  background: rgba($danger, 0.18);
+  background: tint($danger, 18%);
 }
 
 .estimated {
@@ -551,7 +551,7 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.75rem;
-  color: #4ade80;
+  color: $success;
 }
 
 .skippedBadge {
@@ -577,14 +577,14 @@
   }
 
   .checkOn {
-    background: #15803d;
-    border-color: #15803d;
-    color: #fff;
+    background: $success;
+    border-color: $success;
+    color: $on-primary;
   }
 
   .skipOn {
     background: $border;
-    color: #fff;
+    color: $on-primary;
   }
 }
 

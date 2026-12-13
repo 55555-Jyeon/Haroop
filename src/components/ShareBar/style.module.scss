@@ -12,12 +12,12 @@
 
 .editing {
   border-color: $primary;
-  background: rgba($primary, 0.14);
+  background: tint($primary, 14%);
 }
 
 .busy {
-  border-color: #f59e0b;
-  background: rgba(#f59e0b, 0.14);
+  border-color: $warning;
+  background: tint($warning, 14%);
 }
 
 // 모바일에서 수정 중에는 스크롤해도 [완료]가 손에 닿게
@@ -69,13 +69,13 @@
 }
 
 .primary {
-  background: #2563eb;
-  color: #fff;
+  background: $primary;
+  color: $on-primary;
 }
 
 .danger {
   color: $danger;
-  border: 1px solid rgba($danger, 0.6);
+  border: 1px solid tint($danger, 60%);
   align-self: flex-start;
 }
 
@@ -85,7 +85,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   font-size: 0.85rem;
-  background: rgba($danger, 0.18);
+  background: tint($danger, 18%);
   border-radius: $radius-sm;
   padding: 0.5rem 0.8rem;
   margin-bottom: 0.75rem;

@@ -10,6 +10,8 @@ import { HOME_HASH, TRIPS_HASH, useRoute } from './lib/route';
 import { useDraftStore } from './store/useDraftStore';
 import { useShareStore } from './store/useShareStore';
 import styles from './App.module.scss';
+import { Logo } from './components/Logo';
+import { ThemeToggle } from './components/ThemeToggle';
 
 export default function App() {
   const route = useRoute();
@@ -48,8 +50,7 @@ export default function App() {
     <>
       <header className={styles.bar}>
         <a className={styles.logo} href={HOME_HASH}>
-          <img src="/favicon.svg" alt="" width={24} height={24} />
-          Fast Travel Planner
+          <Logo />
         </a>
         <div className={styles.actions}>
           <a
@@ -59,6 +60,7 @@ export default function App() {
           >
             내 여행
           </a>
+          <ThemeToggle />
           <AccountMenu />
         </div>
       </header>

@@ -21,7 +21,7 @@
 .active {
   color: $text-main;
   border-color: var(--chip-color, #{$primary});
-  background: rgba($border, 0.6);
+  background: tint($border, 60%);
 }
 
 .dot {

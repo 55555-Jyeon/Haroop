@@ -15,7 +15,7 @@
   gap: 0.35rem;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  color: #93c5fd;
+  color: $primary;
   cursor: default;
 
   small {
@@ -37,7 +37,7 @@ button.time {
 
 button.fixed {
   border-color: $primary;
-  background: rgba($primary, 0.14);
+  background: tint($primary, 14%);
 }
 
 .editor {

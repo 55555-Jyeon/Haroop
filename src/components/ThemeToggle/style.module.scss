@@ -1,0 +1,13 @@
+@use '../../styles/tokens' as *;
+
+.toggle {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  color: $text-main;
+}

@@ -1,18 +1,18 @@
 import { dayEnds } from './itinerary';
 import type { DayRoutePathType, Itinerary, Place } from '../types';
 
-/** 일자별 색 (어두운 배경에서 구분되는 7색). 일정 카드와 지도가 같은 색을 쓴다 */
-export const DAY_COLORS = ['#3b82f6', '#f97316', '#22c55e', '#e11d48', '#a855f7', '#eab308', '#14b8a6'];
+/** 일자별 색 (global.scss의 --day-N, 라이트·다크). 일정 카드와 지도가 같은 색을 쓴다 */
+export const DAY_COLORS = [1, 2, 3, 4, 5, 6, 7].map((n) => `var(--day-${n})`);
 /** 일정이 없을 때 장소 표시 색 */
-export const UNASSIGNED_COLOR = '#94a3b8';
+export const UNASSIGNED_COLOR = 'var(--text-muted)';
 /** 숙소 표시 색 (src/styles/_tokens.scss $lodging과 맞춤) */
-export const LODGING_COLOR = '#f472b6';
+export const LODGING_COLOR = 'var(--lodging)';
 
 export const dayColor = (day: number) => DAY_COLORS[(day - 1) % DAY_COLORS.length];
 
 export type MapMarkerKindType = 'place' | 'lodging' | 'airport';
 /** 공항 표시 색 */
-export const AIRPORT_COLOR = '#38bdf8';
+export const AIRPORT_COLOR = 'var(--airport)';
 
 export interface MapMarker {
   id: string;

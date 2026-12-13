@@ -54,7 +54,7 @@
     }
 
     .leaflet-control-attribution {
-      background: rgba($bg, 0.75);
+      background: tint($bg, 75%);
       color: $text-sub;
 
       a {
@@ -64,8 +64,14 @@
   }
 }
 
-// 밝은 OSM 타일을 어두운 화면에 맞게 반전
-.tiles {
+// 다크 테마에서는 밝은 OSM 타일을 반전한다
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .tiles {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+  }
+}
+
+:global(:root[data-theme='dark']) .tiles {
   filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
 }
 
@@ -79,10 +85,10 @@
   height: 26px;
   border-radius: 50%;
   background: var(--marker-color);
-  border: 2px solid #fff;
-  color: #fff;
+  border: 2px solid $card-bg;
+  color: $on-primary;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -93,7 +99,7 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  color: #0f172a;
+  color: $on-primary;
   font-size: 0.8rem;
 }
 

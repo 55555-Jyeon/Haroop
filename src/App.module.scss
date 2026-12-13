@@ -15,19 +15,10 @@
   }
 }
 
+// 누르면 첫 화면으로 가는 로고
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-weight: 800;
-  color: $primary;
-  text-decoration: none;
-  white-space: nowrap;
-
-  // 좁은 화면에서도 이름을 다 보여 주고 오른쪽 버튼 자리를 남긴다
-  @include mobile {
-    font-size: 0.95rem;
-  }
 }
 
 .actions {

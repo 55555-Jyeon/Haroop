@@ -1,5 +1,79 @@
 @use './tokens' as *;
 
+// 브랜드 색 (docs/superpowers/specs/2026-12-13-brand-design.md)
+@mixin light {
+  --key: #2743C7;
+  --on-key: #FFFFFF;
+  --key-soft: #E6EBFC;
+  --sun: #FFB31F;
+  --accent: #8A5300;
+  --accent-soft: #FFF3D6;
+  --bg: #F4F6FD;
+  --surface: #FFFFFF;
+  --line: #E1E7F5;
+  --line-strong: #7F89AD;
+  --text: #121A3A;
+  --text-muted: #56607F;
+  --success: #12704A;
+  --warning: #A8440B;
+  --danger: #B5173A;
+  --map-water: #DCE6F5;
+  --lodging: #121A3A;
+  --airport: #56607F;
+  --day-1: #2743C7;
+  --day-2: #12704A;
+  --day-3: #7A3FB8;
+  --day-4: #8A5300;
+  --day-5: #0B6E80;
+  --day-6: #A8245F;
+  --day-7: #4E5A7A;
+  color-scheme: light;
+}
+
+@mixin dark {
+  --key: #8EA2FF;
+  --on-key: #0E1430;
+  --key-soft: #232F63;
+  --sun: #FFC247;
+  --accent: #FFC85C;
+  --accent-soft: #362C17;
+  --bg: #0E1430;
+  --surface: #171F42;
+  --line: #2A3460;
+  --line-strong: #6673A8;
+  --text: #EEF1FF;
+  --text-muted: #A3ACD1;
+  --success: #5FD39A;
+  --warning: #FF9E6B;
+  --danger: #FF7A90;
+  --map-water: #1B2650;
+  --lodging: #EEF1FF;
+  --airport: #A3ACD1;
+  --day-1: #8EA2FF;
+  --day-2: #5FD39A;
+  --day-3: #C9A2F5;
+  --day-4: #F5C15C;
+  --day-5: #5CC8DB;
+  --day-6: #F58CC0;
+  --day-7: #B7C0D6;
+  color-scheme: dark;
+}
+
+// 기본은 기기 설정을 따르고, data-theme으로 고정한다 (src/lib/theme.ts)
+:root {
+  @include light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include dark;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -13,6 +87,7 @@ body {
   color: $text-main;
   min-height: 100vh;
   // 한글은 단어 중간에서 끊지 않는다. 긴 주소·숫자는 넘치지 않게 끊는다
+  font-variant-numeric: tabular-nums;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -27,7 +102,7 @@ select {
   font: inherit;
   color: $text-main;
   background: $surface;
-  border: 1px solid $border;
+  border: 1px solid $border-strong;
   border-radius: $radius-sm;
   padding: 0.55rem 0.7rem;
   min-width: 0;
@@ -36,4 +111,9 @@ select {
     outline: none;
     border-color: $primary;
   }
+}
+
+:focus-visible {
+  outline: 2px solid $primary;
+  outline-offset: 2px;
 }

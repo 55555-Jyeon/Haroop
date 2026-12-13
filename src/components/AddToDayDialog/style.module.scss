@@ -67,9 +67,9 @@
   }
 
   .active {
-    background: #2563eb;
-    border-color: #2563eb;
-    color: #fff;
+    background: $primary;
+    border-color: $primary;
+    color: $on-primary;
   }
 }
 

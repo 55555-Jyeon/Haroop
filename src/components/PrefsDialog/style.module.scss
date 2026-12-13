@@ -80,8 +80,8 @@
 }
 
 .primary {
-  background: #2563eb;
-  color: #fff;
+  background: $primary;
+  color: $on-primary;
 }
 
 .secondary {
@@ -122,7 +122,7 @@
 
 .picked {
   border-color: $primary;
-  background: rgba($primary, 0.16);
+  background: tint($primary, 16%);
 }
 
 .back {

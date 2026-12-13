@@ -21,7 +21,7 @@
   align-items: center;
   gap: 0.35rem;
   background: $primary;
-  color: #fff;
+  color: $on-primary;
   font-weight: 700;
   font-size: 0.85rem;
   text-decoration: none;
@@ -46,7 +46,7 @@
 .active {
   background: $primary;
   border-color: $primary;
-  color: #fff;
+  color: $on-primary;
 }
 
 .list {

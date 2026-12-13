@@ -23,8 +23,8 @@
     @include reset-button;
     min-height: 48px;
     width: min(20rem, 100%);
-    background: #2563eb;
-    color: #fff;
+    background: $primary;
+    color: $on-primary;
     font-weight: 700;
     border-radius: $radius-sm;
   }

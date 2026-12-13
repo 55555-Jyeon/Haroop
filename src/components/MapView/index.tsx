@@ -106,13 +106,18 @@ export function MapView({ places, lodging, itinerary, focusDay, onFocusDay }: Ma
         kind === 'place' && focusDay !== null && day !== focusDay;
 
       layers.lines.forEach((line) => {
-        L.polyline(line.points, {
-          color: line.color,
+        const path = L.polyline(line.points, {
           weight: line.followsRoad ? 5 : 3,
           opacity: isDimmed(line.day) ? 0.15 : 0.85,
           // 도로 경로가 아닌 직선은 점선으로 구분
           dashArray: line.followsRoad ? undefined : '6 8',
-        }).addTo(group);
+        });
+        // 색이 CSS 변수라 style로 준다(테마를 바꾸면 따라 바뀐다). 선 요소는 지도에 올라간 뒤에 생긴다
+        path.on('add', () => {
+          const element = path.getElement() as SVGElement | undefined;
+          if (element) element.style.stroke = line.color;
+        });
+        path.addTo(group);
       });
 
       layers.markers.forEach((marker) => {

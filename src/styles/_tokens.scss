@@ -1,16 +1,30 @@
-$primary: #3b82f6;
-$danger: #ef4444;
+// 색은 global.scss의 CSS 변수에 있다(라이트·다크). 여기서는 SCSS 이름만 붙인다.
+$primary: var(--key);
+$on-primary: var(--on-key);
+$primary-soft: var(--key-soft);
+$sun: var(--sun);
+$accent: var(--accent);
+$accent-soft: var(--accent-soft);
+$success: var(--success);
+$warning: var(--warning);
+$danger: var(--danger);
 // 숙소 표시 색 (지도 마커와 맞춤: src/lib/mapLayers.ts LODGING_COLOR)
-$lodging: #f472b6;
-$bg: #0f172a;
-$card-bg: #1e293b;
-$surface: #0f172a;
-$border: #334155;
-$text-main: #f8fafc;
-$text-sub: #94a3b8;
-$radius: 12px;
-$radius-sm: 8px;
+$lodging: var(--lodging);
+$bg: var(--bg);
+$card-bg: var(--surface);
+$surface: var(--bg);
+$border: var(--line);
+$border-strong: var(--line-strong);
+$text-main: var(--text);
+$text-sub: var(--text-muted);
+$radius: 16px;
+$radius-sm: 12px;
 $mobile: 768px;
+
+// 색을 옅게 깐다. var()에는 rgba()를 쓸 수 없다
+@function tint($color, $percent) {
+  @return color-mix(in srgb, #{$color} #{$percent}, transparent);
+}
 
 @mixin mobile {
   @media (max-width: $mobile) {
