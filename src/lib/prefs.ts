@@ -1,12 +1,88 @@
-import type { PaceType, TripPrefs } from '../types';
-
-export const PACES: { value: PaceType; label: string; hint: string; perDay: number }[] = [
-  { value: 'relaxed', label: '여유롭게', hint: '쉬엄쉬엄', perDay: 2 },
-  { value: 'normal', label: '적당히', hint: '볼 건 보고', perDay: 3 },
-  { value: 'packed', label: '알차게', hint: '꽉 채워서', perDay: 4 },
-];
-export const PER_DAY_OPTIONS = [2, 3, 4, 5];
-export const INTERESTS = ['맛집', '카페', '자연', '역사·문화', '미술·전시', '쇼핑', '야경', '액티비티'];
-export const COMPANIONS = ['혼자', '친구', '연인', '부모님', '아이와 함께'];
+import type { TripPrefs } from '../types';
 
 export const DEFAULT_PREFS: TripPrefs = { breakfast: false, pace: 'normal', perDay: 3, interests: [] };
+
+export interface QuestionType {
+  id: string;
+  title: string;
+  options: { label: string; hint?: string; patch: Partial<TripPrefs> }[];
+  /** 지금 답이 이 선택지인지 */
+  picked: (prefs: TripPrefs, patch: Partial<TripPrefs>) => boolean;
+}
+
+const same = (prefs: TripPrefs, patch: Partial<TripPrefs>) =>
+  Object.entries(patch).every(([key, value]) => String(prefs[key as keyof TripPrefs]) === String(value));
+
+/** 일정 짜기 직전에 묻는 2~4지선다 */
+export const QUESTIONS: QuestionType[] = [
+  {
+    id: 'breakfast',
+    title: '아침은 드시는 편인가요?',
+    options: [
+      { label: '네, 챙겨 먹어요', hint: '아침 식당도 넣어요', patch: { breakfast: true } },
+      { label: '아니요, 거르는 편이에요', hint: '점심부터 넣어요', patch: { breakfast: false } },
+    ],
+    picked: same,
+  },
+  {
+    id: 'startAt',
+    title: '여행지에서 하루를 언제 시작하나요?',
+    options: [
+      { label: '일찍', hint: '8시쯤', patch: { startAt: 480 } },
+      { label: '적당히', hint: '9시 30분쯤', patch: { startAt: 570 } },
+      { label: '느긋하게', hint: '11시쯤', patch: { startAt: 660 } },
+    ],
+    picked: same,
+  },
+  {
+    id: 'pace',
+    title: '하루에 몇 곳을 둘러볼까요? (식사 빼고)',
+    options: [
+      { label: '2곳', hint: '여유롭게', patch: { pace: 'relaxed', perDay: 2 } },
+      { label: '3곳', hint: '적당히', patch: { pace: 'normal', perDay: 3 } },
+      { label: '4곳', hint: '알차게', patch: { pace: 'packed', perDay: 4 } },
+      { label: '5곳', hint: '최대한 많이', patch: { pace: 'packed', perDay: 5 } },
+    ],
+    picked: (prefs, patch) => prefs.perDay === patch.perDay,
+  },
+  {
+    id: 'interests',
+    title: '이번 여행에서 가장 하고 싶은 건?',
+    options: [
+      { label: '경치·자연', patch: { interests: ['경치', '자연'] } },
+      { label: '맛집·카페', patch: { interests: ['맛집', '카페'] } },
+      { label: '역사·문화·전시', patch: { interests: ['역사', '문화', '전시'] } },
+      { label: '쇼핑·놀거리', patch: { interests: ['쇼핑', '액티비티'] } },
+    ],
+    picked: same,
+  },
+  {
+    id: 'food',
+    title: '식사는 어떻게 할까요?',
+    options: [
+      { label: '유명한 맛집을 찾아가요', hint: '조금 멀거나 기다려도 좋아요', patch: { food: 'hotspot' } },
+      { label: '동선에 있는 곳에서 편하게', hint: '이동과 대기를 줄여요', patch: { food: 'easy' } },
+    ],
+    picked: same,
+  },
+  {
+    id: 'walk',
+    title: '걷는 건 어떤가요?',
+    options: [
+      { label: '많이 걸어도 좋아요', patch: { walk: 'much' } },
+      { label: '적게 걷고 싶어요', patch: { walk: 'little' } },
+    ],
+    picked: same,
+  },
+  {
+    id: 'companion',
+    title: '누구와 가나요?',
+    options: [
+      { label: '혼자', patch: { companion: '혼자' } },
+      { label: '친구·연인', patch: { companion: '친구·연인' } },
+      { label: '부모님', patch: { companion: '부모님' } },
+      { label: '아이와 함께', patch: { companion: '아이와 함께' } },
+    ],
+    picked: same,
+  },
+];

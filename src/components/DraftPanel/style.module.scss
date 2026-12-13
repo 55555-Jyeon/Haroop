@@ -47,11 +47,15 @@
 }
 
 .prefs {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  min-height: 36px;
   margin-bottom: 0.75rem;
-
-  summary {
-    cursor: pointer;
-    font-size: 0.9rem;
-    padding: 0.5rem 0;
-  }
+  padding: 0 0.8rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  font-size: 0.85rem;
 }

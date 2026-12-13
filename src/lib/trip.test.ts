@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocateCapacities, dayHours, splitTrips, toDateString, tripDayCount } from './trip';
+import { dayStartMinutes, allocateCapacities, dayHours, splitTrips, toDateString, tripDayCount } from './trip';
 import type { Folder, TripInfo } from '../types';
 
 const trip = (over: Partial<TripInfo> = {}): TripInfo => ({
@@ -83,5 +83,16 @@ describe('splitTrips', () => {
 describe('toDateString', () => {
   it('현지 날짜를 YYYY-MM-DD로 만든다', () => {
     expect(toDateString(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05');
+  });
+});
+
+describe('dayStartMinutes', () => {
+  const trip = { originCode: 'ICN', destinationCode: 'CTS', startDate: '2027-03-01', endDate: '2027-03-02', arrivalTime: '10:00' };
+
+  it('원하는 시작 시각을 쓰고, 첫날은 도착 뒤로 미룬다', () => {
+    expect(dayStartMinutes(trip, 1, 480)).toBe(480);
+    expect(dayStartMinutes(trip, 0, 480)).toBe(690);
+    expect(dayStartMinutes(trip, 0, 720)).toBe(720);
+    expect(dayStartMinutes(undefined, 0)).toBe(540);
   });
 });

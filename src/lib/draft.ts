@@ -34,6 +34,8 @@ export interface DraftRequest {
   pace: PaceType;
   interests: string[];
   companion?: string;
+  food?: 'hotspot' | 'easy';
+  walk?: 'much' | 'little';
   spareCount: number;
   pinned: string[];
   excluded: string[];

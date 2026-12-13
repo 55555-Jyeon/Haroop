@@ -78,3 +78,9 @@ export function splitTrips(folders: Folder[], today: string): { upcoming: Folder
     past: folders.filter(isPast).sort((a, b) => startOf(b).localeCompare(startOf(a))),
   };
 }
+
+/** 일정표의 하루 시작 시각(분). 첫날은 도착하고 여유를 둔 뒤 */
+export function dayStartMinutes(trip: TripInfo | undefined, dayIndex: number, preferred = DAY_START * 60): number {
+  const arrival = dayIndex === 0 ? toHours(trip?.arrivalTime) : undefined;
+  return arrival === undefined ? preferred : Math.max(preferred, Math.round((arrival + AFTER_ARRIVAL) * 60));
+}

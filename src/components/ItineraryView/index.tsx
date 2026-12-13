@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { dayColor } from '../../lib/mapLayers';
-import { BedDouble, Check, ExternalLink, Lightbulb, ListChecks, Pencil, Plane, Plus, Utensils, X } from 'lucide-react';
+import { BedDouble, Check, ExternalLink, Lightbulb, ListChecks, Pencil, Plane, Plus, SlidersHorizontal, Utensils, X } from 'lucide-react';
 import { isAirport, legMode, requestDayTravel } from '../../lib/airportLegs';
 import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
@@ -26,7 +26,7 @@ import {
   type ScheduleItemType,
 } from '../../lib/schedule';
 import { sumTransit, transitKey } from '../../lib/transit';
-import { dayWindow, tripDayCount } from '../../lib/trip';
+import { dayStartMinutes } from '../../lib/trip';
 import { requestTransit, sampleDeparture } from '../../lib/transitApi';
 import clsx from 'clsx';
 import { buildDirectionsUrl, MAX_WAYPOINTS, type TravelModeType } from '../../lib/googleMaps';
@@ -122,6 +122,8 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const dayStarts = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayStarts);
   const setVisit = usePlaceStore((s) => s.setVisit);
   const setDayStart = usePlaceStore((s) => s.setDayStart);
+  const dayBreakfast = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayBreakfast);
+  const setDayBreakfast = usePlaceStore((s) => s.setDayBreakfast);
   const country = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.country);
   const city = (trip && findAirport(trip.destinationCode)?.city) ?? country ?? '';
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -359,7 +361,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           const visitCount = route.length;
           const sightCount = route.filter((p) => !isMeal(p.slot)).length;
           const mealCount = visitCount - sightCount;
-          const gaps = mealGaps(route, mealsFor(trip, dayIndex, prefs));
+          const gaps = mealGaps(route, mealsFor(trip, dayIndex, prefs, dayBreakfast?.[day.day]));
           const marked = route.some((p) => visits?.[p.id]?.done);
           const visited = route.filter((p) => visits?.[p.id]?.done === 'visited').length;
           const ends = dayEnds(day, itinerary.lodging);
@@ -415,10 +417,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
             const at = route.length ? firstVisit + gap.index : 0;
             items.splice(at, 0, { kind: 'gap', key: `gap-${gap.meal}`, meal: gap.meal });
           });
-          // 첫날은 도착 시각 뒤부터
-          const dayStart =
-            dayStarts?.[day.day] ??
-            Math.round((trip ? dayWindow(trip, dayIndex, tripDayCount(trip.startDate, trip.endDate)).start : 9) * 60);
+          const dayStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
           const { times, estimated, unknown } = buildSchedule(items, {
             start: dayStart,
             visits,
@@ -476,15 +475,30 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
 
               {sightCount > CROWDED_PLACES && <p className={styles.crowded}>하루에 돌기엔 빡빡해요.</p>}
 
-              {canEdit && route.length + gaps.length > 0 && (
-                <label className={styles.dayStart}>
-                  하루 시작
-                  <input
-                    type="time"
-                    value={formatClock(dayStart).slice(-5)}
-                    onChange={(e) => setDayStart(folderId, day.day, parseClock(e.target.value) ?? null)}
-                  />
-                </label>
+              {canEdit && (
+                <details className={styles.daySettings}>
+                  <summary>
+                    <SlidersHorizontal size={14} /> 하루 설정
+                  </summary>
+                  <div>
+                    <label className={styles.dayStart}>
+                      하루 시작
+                      <input
+                        type="time"
+                        value={formatClock(dayStart).slice(-5)}
+                        onChange={(e) => setDayStart(folderId, day.day, parseClock(e.target.value) ?? null)}
+                      />
+                    </label>
+                    <label className={styles.dayStart}>
+                      <input
+                        type="checkbox"
+                        checked={dayBreakfast?.[day.day] ?? prefs?.breakfast ?? false}
+                        onChange={(e) => setDayBreakfast(folderId, day.day, e.target.checked)}
+                      />
+                      이날은 아침 식사 넣기
+                    </label>
+                  </div>
+                </details>
               )}
 
               {canEdit && emptyLegs.length > 0 && (

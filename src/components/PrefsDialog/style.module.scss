@@ -87,3 +87,49 @@
 .secondary {
   border: 1px solid $border;
 }
+
+.progress {
+  font-size: 0.8rem;
+  color: $text-sub;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.option {
+  @include reset-button;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.6rem 1rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  text-align: left;
+  font-weight: 600;
+
+  small {
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: $text-sub;
+    text-align: right;
+  }
+}
+
+.picked {
+  border-color: $primary;
+  background: rgba($primary, 0.16);
+}
+
+.back {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+  min-height: 44px;
+  color: $text-sub;
+}

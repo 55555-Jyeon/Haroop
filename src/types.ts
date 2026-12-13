@@ -93,6 +93,12 @@ export interface TripPrefs {
   perDay: number;
   interests: string[];
   companion?: string;
+  /** 하루를 시작하는 시각(분) */
+  startAt?: number;
+  /** hotspot이면 유명 맛집을 찾아가고, easy면 동선에 있는 곳에서 */
+  food?: 'hotspot' | 'easy';
+  /** little이면 걷는 걸 줄인다 */
+  walk?: 'much' | 'little';
 }
 
 /** 여행 중에 기록하는 값. 시각은 0시부터의 분 */
@@ -116,6 +122,8 @@ export interface Folder {
   prefs?: TripPrefs;
   /** 장소 id별 방문 기록 */
   visits?: Record<string, VisitType>;
+  /** 일자별로 바꾼 아침 식사 여부. 없으면 취향을 따른다 */
+  dayBreakfast?: Record<number, boolean>;
   /** 일자별로 바꾼 하루 시작 시각(분) */
   dayStarts?: Record<number, number>;
   /** 사용자가 넣은 구간별 대중교통 시간(분). 키는 transitKey(장소, 장소) */

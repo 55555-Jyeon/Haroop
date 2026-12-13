@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import clsx from 'clsx';
-import { Wand2 } from 'lucide-react';
+import { SlidersHorizontal, Wand2 } from 'lucide-react';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
-import { DEFAULT_PREFS } from '../../lib/prefs';
 import { ConceptField } from '../ConceptField';
-import { PrefsFields } from '../PrefsFields';
+import { PrefsDialog } from '../PrefsDialog';
 import styles from './style.module.scss';
 
 /** 여행 컨셉 수정과 AI 초안 만들기·다시 추천 */
@@ -19,17 +18,22 @@ export function DraftPanel({ folder }: { folder: Folder }) {
   const isLoading = job?.status === 'loading';
   const hasDraft = folder.places.some((p) => p.pinned === false);
 
-  const handleStart = () => {
+  // 'draft'면 취향을 고른 뒤 바로 초안을 만든다
+  const [asking, setAsking] = useState<'edit' | 'draft' | null>(null);
+
+  const startDraft = () => {
     setConcept(folder.id, concept.trim());
     void start(folder.id);
   };
 
+  /** 취향을 모르면 먼저 묻는다 */
+  const handleStart = () => (folder.prefs ? startDraft() : setAsking('draft'));
+
   return (
     <div className={styles.wrap}>
-      <details className={styles.prefs}>
-        <summary>여행 취향 {folder.prefs ? '바꾸기' : '고르기'}</summary>
-        <PrefsFields value={folder.prefs ?? DEFAULT_PREFS} onChange={(prefs) => setPrefs(folder.id, prefs)} />
-      </details>
+      <button type="button" className={styles.prefs} onClick={() => setAsking('edit')}>
+        <SlidersHorizontal size={14} /> 여행 취향 {folder.prefs ? '다시 고르기' : '고르기'}
+      </button>
       <ConceptField value={concept} onChange={setDraftConcept} />
       <div className={styles.row}>
         <p className={clsx(styles.status, { [styles.error]: job?.status === 'error' })} role="status">
@@ -40,6 +44,16 @@ export function DraftPanel({ folder }: { folder: Folder }) {
           {isLoading ? '만드는 중' : hasDraft ? '장소 새로 추천' : 'AI 초안 만들기'}
         </button>
       </div>
+      <PrefsDialog
+        open={asking !== null}
+        initial={folder.prefs}
+        onClose={() => setAsking(null)}
+        onDone={(prefs, withDraft) => {
+          setPrefs(folder.id, prefs);
+          setAsking(null);
+          if (withDraft) startDraft();
+        }}
+      />
     </div>
   );
 }

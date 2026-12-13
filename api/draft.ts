@@ -19,6 +19,8 @@ const SYSTEM_PROMPT = `당신은 여행 장소를 골라 주는 플래너입니�
 - 일정용 count개는 둘러볼 곳 sights개(식당이 아닌 곳, slot은 morning·afternoon·night·any)와
   식당 meals.breakfast·meals.lunch·meals.dinner개(slot은 각각 breakfast·lunch·dinner)로 정확히 나눕니다.
 - pace(relaxed 여유롭게, normal 적당히, packed 알차게), interests(관심사), companion(동행)에 맞춰 고릅니다.
+- food가 hotspot이면 평판이 좋은 식당을, easy면 둘러볼 곳 가까이의 가기 편한 식당을 고릅니다.
+- walk가 little이면 서로 가깝고 많이 걷지 않는 곳 위주로 고릅니다.
 - 컨셉에 맞추고, 서로 가까운 곳을 묶어 다닐 수 있게 합니다.
 - pinned는 이미 가기로 한 곳, excluded는 가지 않기로 한 곳입니다. 둘 다 다시 고르지 않습니다.
 - 공항과 숙소는 넣지 않습니다.
@@ -107,6 +109,8 @@ export default async function handler(req: any, res: any) {
     pace: text(body.pace, 10),
     interests: names(body.interests).slice(0, 10),
     companion: text(body.companion, 20),
+    food: text(body.food, 10),
+    walk: text(body.walk, 10),
     pinned: names(body.pinned),
     excluded: names(body.excluded),
   });

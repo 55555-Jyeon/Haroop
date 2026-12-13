@@ -20,6 +20,7 @@ interface PlaceStore {
   setPrefs: (folderId: string, prefs: TripPrefs) => void;
   /** 방문 기록을 고친다. undefined를 주면 그 값을 지운다 */
   setVisit: (folderId: string, placeId: string, patch: VisitType) => void;
+  setDayBreakfast: (folderId: string, day: number, breakfast: boolean) => void;
   /** 하루 시작 시각. null이면 기본값으로 */
   setDayStart: (folderId: string, day: number, minutes: number | null) => void;
   /** 일정의 day일에 장소를 넣는다. meal이 있으면 그 끼니의 식당 */
@@ -256,6 +257,14 @@ export const usePlaceStore = create<PlaceStore>()(
             const { [placeId]: _old, ...others } = folder.visits ?? {};
             return { ...folder, visits: Object.keys(next).length ? { ...others, [placeId]: next } : others };
           }),
+        })),
+
+      setDayBreakfast: (folderId, day, breakfast) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => ({
+            ...folder,
+            dayBreakfast: { ...folder.dayBreakfast, [day]: breakfast },
+          })),
         })),
 
       setDayStart: (folderId, day, minutes) =>

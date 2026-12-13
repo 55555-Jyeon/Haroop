@@ -56,3 +56,11 @@ describe('placeLinks', () => {
     expect(new URL(links.google).searchParams.get('query')).toBe('浅草寺 도쿄');
   });
 });
+
+describe('날짜별 아침', () => {
+  it('그날 설정이 취향보다 앞선다', () => {
+    const early = { ...DEFAULT_PREFS, breakfast: true };
+    expect(mealsFor(trip, 1, early, false)).toEqual(['lunch', 'dinner']);
+    expect(mealsFor(trip, 1, DEFAULT_PREFS, true)).toEqual(['breakfast', 'lunch', 'dinner']);
+  });
+});

@@ -2,9 +2,15 @@ import type { Place, TripPrefs, TripInfo } from '../types';
 import { isMeal, MEALS, openSlots, slotRank, type MealType } from './slots';
 
 /** 그날 일정에 자리를 둘 끼니. 점심·저녁은 늘, 아침은 고른 경우만. 도착·출발 시각상 불가능하면 뺀다 */
-export function mealsFor(trip: TripInfo | undefined, dayIndex: number, prefs: TripPrefs | undefined): MealType[] {
+export function mealsFor(
+  trip: TripInfo | undefined,
+  dayIndex: number,
+  prefs: TripPrefs | undefined,
+  /** 그날만 바꾼 아침 여부 */
+  breakfast = prefs?.breakfast,
+): MealType[] {
   const open = trip && openSlots(trip, dayIndex);
-  return MEALS.filter((meal) => (meal !== 'breakfast' || prefs?.breakfast) && (!open || open.includes(meal)));
+  return MEALS.filter((meal) => (meal !== 'breakfast' || breakfast) && (!open || open.includes(meal)));
 }
 
 /** 그날 순서에서 끼니를 끼울 자리(그 자리 앞) */

@@ -586,3 +586,28 @@
     color: #fff;
   }
 }
+
+.daySettings {
+  font-size: 0.8rem;
+  color: $text-sub;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 32px;
+    cursor: pointer;
+  }
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-top: 0.4rem;
+  }
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+  }
+}
