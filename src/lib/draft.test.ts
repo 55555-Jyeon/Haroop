@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { draftPlaceCount, parseSuggestions, requestDraft, resolveSuggestions, type Suggestion } from './draft';
+import { DEFAULT_PREFS } from './prefs';
+import { draftCounts, parseSuggestions, requestDraft, resolveSuggestions, type Suggestion } from './draft';
 import type { Place, TripInfo } from '../types';
 
 const trip: TripInfo = {
@@ -21,15 +22,36 @@ const suggestion = (name: string, over: Partial<Suggestion> = {}): Suggestion =>
 const found = (id: string, lat = 35.68, lng = 139.76): Place => ({ id, name: id, category: '기타', lat, lng });
 const center = { lat: 35.55, lng: 139.78 };
 
-describe('draftPlaceCount', () => {
-  it('날마다 활동 시간 ÷ 3(최대 4곳)을 더한다', () => {
-    expect(draftPlaceCount(trip)).toBe(12);
-    expect(draftPlaceCount({ ...trip, arrivalTime: '13:30', departureTime: '18:00' })).toBe(8);
+describe('draftCounts', () => {
+  const noMeals = { breakfast: 0, lunch: 0, dinner: 0 };
+
+  it('장소는 하루 perDay곳, 식당은 끼니마다 따로 센다', () => {
+    expect(draftCounts(trip)).toEqual({ count: 15, sights: 9, meals: { breakfast: 0, lunch: 3, dinner: 3 } });
+    expect(draftCounts(trip, { ...DEFAULT_PREFS, perDay: 2, breakfast: true })).toEqual({
+      count: 15,
+      sights: 6,
+      meals: { breakfast: 3, lunch: 3, dinner: 3 },
+    });
   });
 
-  it('활동 시간이 없어도 1곳은 받고, 합계는 40 - 예비를 넘지 않는다', () => {
-    expect(draftPlaceCount({ ...trip, endDate: trip.startDate, arrivalTime: '23:00' })).toBe(1);
-    expect(draftPlaceCount({ ...trip, endDate: '2027-03-27' })).toBe(34);
+  it('도착·출발 시각을 반영하고 이미 담은 곳은 뺀다', () => {
+    const short = draftCounts({ ...trip, arrivalTime: '13:30', departureTime: '18:00' });
+    expect(short).toEqual({ count: 11, sights: 7, meals: { breakfast: 0, lunch: 2, dinner: 2 } });
+    const kept = [
+      { id: 'a', name: 'a', category: '관광지', lat: 0, lng: 0 },
+      { id: 'b', name: 'b', category: '음식점', lat: 0, lng: 0, slot: 'lunch' as const },
+    ];
+    expect(draftCounts(trip, DEFAULT_PREFS, kept).meals.lunch).toBe(2);
+    expect(draftCounts(trip, DEFAULT_PREFS, kept).sights).toBe(8);
+  });
+
+  it('최소 1곳, 상한은 34곳', () => {
+    expect(draftCounts({ ...trip, endDate: trip.startDate, arrivalTime: '23:00' })).toEqual({
+      count: 1,
+      sights: 1,
+      meals: noMeals,
+    });
+    expect(draftCounts({ ...trip, endDate: '2027-03-27' }).count).toBe(34);
   });
 });
 
@@ -113,7 +135,7 @@ describe('resolveSuggestions', () => {
 
 describe('requestDraft', () => {
   afterEach(() => vi.unstubAllGlobals());
-  const body = { city: '도쿄', country: '일본', days: 3, concept: '먹방', count: 12, spareCount: 6, pinned: [], excluded: [] };
+  const body = { city: '도쿄', country: '일본', days: 3, concept: '먹방', count: 12, spareCount: 6, pinned: [], excluded: [], sights: 1, meals: { breakfast: 0, lunch: 0, dinner: 0 }, pace: 'normal' as const, interests: [] };
   const stub = (response: Response) => vi.stubGlobal('fetch', vi.fn(async () => response));
 
   it('상태 코드를 구분한다', async () => {

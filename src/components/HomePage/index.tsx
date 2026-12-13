@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { findAirport } from '../../lib/airports';
 import { tripHash, TRIPS_HASH } from '../../lib/route';
 import { splitTrips, toDateString } from '../../lib/trip';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
+import type { TripPrefs } from '../../types';
+import { PrefsDialog } from '../PrefsDialog';
 import { TripCard } from '../TripCard';
 import { TripForm, type TripRangeType } from '../TripForm';
 import styles from './style.module.scss';
@@ -13,11 +16,13 @@ export function HomePage() {
   const startDraft = useDraftStore((s) => s.start);
   const [next] = splitTrips(folders, toDateString(new Date())).upcoming;
 
-  const handleCreate = (range: TripRangeType, concept: string) => {
-    const destination = findAirport(range.destinationCode);
-    if (!destination) return;
-    const id = createTrip(destination.city, destination.country, range, concept);
-    if (concept) void startDraft(id);
+  const [pending, setPending] = useState<{ range: TripRangeType; concept: string } | null>(null);
+
+  const handleCreate = (prefs: TripPrefs, withDraft: boolean) => {
+    const destination = pending && findAirport(pending.range.destinationCode);
+    if (!pending || !destination) return;
+    const id = createTrip(destination.city, destination.country, pending.range, pending.concept, prefs);
+    if (withDraft) void startDraft(id);
     window.location.hash = tripHash(id);
   };
 
@@ -26,7 +31,11 @@ export function HomePage() {
       <section className={styles.search}>
         <h1>어디로 떠나세요?</h1>
         <p className={styles.lead}>가는 곳과 날짜를 넣으면 저장한 장소를 동선별로 묶어 드려요.</p>
-        <TripForm submitLabel="계획 시작" draftLabel="초안 만들기" onSubmit={handleCreate} />
+        <TripForm
+          submitLabel="다음"
+          draftLabel="다음"
+          onSubmit={(range, concept) => setPending({ range, concept })}
+        />
       </section>
 
       {folders.length > 0 && (
@@ -42,6 +51,8 @@ export function HomePage() {
           </a>
         </section>
       )}
+
+      <PrefsDialog open={pending !== null} onClose={() => setPending(null)} onDone={handleCreate} />
     </div>
   );
 }

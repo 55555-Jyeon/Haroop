@@ -1,13 +1,15 @@
-import type { Place, TripInfo } from '../types';
+import type { PaceType, Place, TripInfo, TripPrefs } from '../types';
 import { haversineKm, type LatLng } from './geo';
 import { searchPlaces } from './placeSearch';
-import { parseSlot, type SlotType } from './slots';
+import { mealsFor } from './meals';
+import { DEFAULT_PREFS } from './prefs';
+import { isMeal, MEALS, parseSlot, type MealType, type SlotType } from './slots';
 import { dayHours } from './trip';
 
 export const SPARE_COUNT = 6;
 const MAX_SUGGESTIONS = 40;
-const MAX_PER_DAY = 4;
-const HOURS_PER_PLACE = 3;
+/** 하루 장소 수를 다 채우는 활동 시간 */
+const FULL_DAY_HOURS = 12;
 /** 도착 공항에서 이보다 먼 검색 결과는 같은 이름의 다른 곳으로 본다 */
 const MAX_DISTANCE_KM = 100;
 
@@ -25,7 +27,13 @@ export interface DraftRequest {
   country: string;
   days: number;
   concept: string;
+  /** 고를 곳 전체 수 = sights + meals의 합 */
   count: number;
+  sights: number;
+  meals: Record<MealType, number>;
+  pace: PaceType;
+  interests: string[];
+  companion?: string;
   spareCount: number;
   pinned: string[];
   excluded: string[];
@@ -38,10 +46,32 @@ export type DraftResultType =
   | { status: 'busy' }
   | { status: 'error' };
 
-/** 일정에 넣을 장소 수. 날마다 활동 시간 ÷ 3(최대 4곳) */
-export function draftPlaceCount(trip: TripInfo): number {
-  const total = dayHours(trip).reduce((sum, h) => sum + Math.min(MAX_PER_DAY, Math.round(h / HOURS_PER_PLACE)), 0);
-  return Math.min(MAX_SUGGESTIONS - SPARE_COUNT, Math.max(1, total));
+/**
+ * 초안에서 새로 고를 장소 수와 끼니별 식당 수. 장소는 활동 시간에 비례해 하루 perDay곳까지,
+ * 이미 담은 곳(kept)만큼은 뺀다. 상한을 넘으면 같은 비율로 줄인다.
+ */
+export function draftCounts(
+  trip: TripInfo,
+  prefs: TripPrefs = DEFAULT_PREFS,
+  kept: Place[] = [],
+): { count: number; sights: number; meals: Record<MealType, number> } {
+  const hours = dayHours(trip);
+  const perDay = (h: number) => Math.min(prefs.perDay, Math.round((prefs.perDay * h) / FULL_DAY_HOURS));
+  const taken = (test: (p: Place) => boolean) => kept.filter(test).length;
+  let sights = Math.max(0, hours.reduce((sum, h) => sum + perDay(h), 0) - taken((p) => !isMeal(p.slot)));
+  const dayMeals = hours.flatMap((_, i) => mealsFor(trip, i, prefs));
+  const need = (meal: MealType) =>
+    Math.max(0, dayMeals.filter((m) => m === meal).length - taken((p) => p.slot === meal));
+  const meals = { breakfast: need('breakfast'), lunch: need('lunch'), dinner: need('dinner') };
+
+  const limit = MAX_SUGGESTIONS - SPARE_COUNT;
+  const total = sights + meals.breakfast + meals.lunch + meals.dinner;
+  if (total > limit) {
+    for (const meal of MEALS) meals[meal] = Math.floor((meals[meal] * limit) / total);
+    sights = limit - meals.breakfast - meals.lunch - meals.dinner;
+  }
+  if (total === 0) sights = 1;
+  return { count: sights + meals.breakfast + meals.lunch + meals.dinner, sights, meals };
 }
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');

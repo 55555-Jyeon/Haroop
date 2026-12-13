@@ -30,19 +30,20 @@ interface SortableStopProps {
   name: string;
   day: number;
   index: number;
-  /** 볼 수만 있으면 손잡이를 없앤다 */
+  /** 수정 중이 아니면 손잡이를 없앤다 */
   disabled: boolean;
+  className?: string;
   children: ReactNode;
 }
 
 /** 끌어서 옮길 수 있는 방문지. 손잡이를 잡아야 끌려서 스크롤과 헷갈리지 않는다 */
-export function SortableStop({ id, name, day, index, disabled, children }: SortableStopProps) {
+export function SortableStop({ id, name, day, index, disabled, className, children }: SortableStopProps) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging, isOver } =
     useSortable({ id, data: { day, index }, disabled });
   return (
     <li
       ref={setNodeRef}
-      className={clsx(styles.stop, { [styles.dragging]: isDragging, [styles.over]: isOver && !isDragging })}
+      className={clsx(styles.stop, className, { [styles.dragging]: isDragging, [styles.over]: isOver && !isDragging })}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       {children}

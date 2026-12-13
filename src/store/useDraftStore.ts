@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { airportPlace, findAirport } from '../lib/airports';
-import { draftPlaceCount, requestDraft, resolveSuggestions, SPARE_COUNT } from '../lib/draft';
+import { draftCounts, requestDraft, resolveSuggestions, SPARE_COUNT } from '../lib/draft';
+import { DEFAULT_PREFS } from '../lib/prefs';
 import { tripDayCount } from '../lib/trip';
 import { usePlaceStore } from './usePlaceStore';
 
@@ -46,13 +47,17 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
     try {
       const kept = folder.places.filter((p) => p.pinned !== false);
       const excluded = folder.excluded ?? [];
+      const prefs = folder.prefs ?? DEFAULT_PREFS;
       const result = await requestDraft(
         {
           city: airport.city,
           country: airport.country,
           days: tripDayCount(trip.startDate, trip.endDate),
           concept: folder.concept ?? '',
-          count: Math.max(1, draftPlaceCount(trip) - kept.length),
+          ...draftCounts(trip, prefs, kept),
+          pace: prefs.pace,
+          interests: prefs.interests,
+          ...(prefs.companion ? { companion: prefs.companion } : {}),
           spareCount: SPARE_COUNT,
           pinned: kept.map((p) => p.name),
           excluded: excluded.map((p) => p.name),

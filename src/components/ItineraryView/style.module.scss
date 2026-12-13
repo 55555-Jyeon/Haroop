@@ -384,3 +384,101 @@
   background: $border;
   margin: 0.25rem 0;
 }
+
+.editButton {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  @include mobile {
+    min-height: 44px;
+  }
+}
+
+.editDone {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.editHint {
+  font-size: 0.8rem;
+  color: $text-sub;
+  margin-bottom: 0.75rem;
+}
+
+.mealStop {
+  background: rgba(#f59e0b, 0.08);
+  border-radius: $radius-sm;
+}
+
+.mealSlot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #fbbf24;
+}
+
+.gap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px dashed rgba(#f59e0b, 0.5);
+  border-radius: $radius-sm;
+  font-size: 0.85rem;
+
+  svg {
+    color: #fbbf24;
+    flex-shrink: 0;
+  }
+
+  span {
+    flex: 1;
+  }
+
+  em {
+    font-style: normal;
+    color: $text-sub;
+    margin-left: 0.25rem;
+  }
+
+  button {
+    @include reset-button;
+    min-height: 32px;
+    padding: 0 0.6rem;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    font-size: 0.8rem;
+    white-space: nowrap;
+
+    @include mobile {
+      min-height: 44px;
+    }
+  }
+}
+
+.addToDay {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 36px;
+  border: 1px dashed $border;
+  border-radius: $radius-sm;
+  font-size: 0.85rem;
+  color: $text-sub;
+
+  @include mobile {
+    min-height: 44px;
+  }
+}

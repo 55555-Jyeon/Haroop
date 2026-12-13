@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { TravelModeType } from '../lib/googleMaps';
-import { movePlace } from '../lib/manualPlan';
+import { addToDay, movePlace } from '../lib/manualPlan';
+import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
 import { tripDayCount } from '../lib/trip';
 import { isSamePlace } from '../lib/samePlace';
-import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo } from '../types';
+import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo, TripPrefs } from '../types';
 
 export type { Folder, Place } from '../types';
 
@@ -15,7 +16,10 @@ interface PlaceStore {
   sharedIds: string[];
   /** 지금은 볼 수만 있는 여행. 수정 동작을 무시한다 */
   readOnlyIds: string[];
-  createTrip: (name: string, country: string, trip: TripInfo, concept?: string) => string;
+  createTrip: (name: string, country: string, trip: TripInfo, concept?: string, prefs?: TripPrefs) => string;
+  setPrefs: (folderId: string, prefs: TripPrefs) => void;
+  /** 일정의 day일에 장소를 넣는다. meal이 있으면 그 끼니의 식당 */
+  addPlaceToDay: (folderId: string, place: Place, day: number, meal?: MealType) => void;
   /** 여행 구간·날짜·항공편 저장. 구간·날짜가 바뀌면 일정을 지우고, 항공 시각이 바뀌면 다시 계산 */
   setTrip: (id: string, trip: TripInfo, labels?: { name?: string; country?: string }) => void;
   renameFolder: (id: string, name: string, country: string) => void;
@@ -111,9 +115,9 @@ export const usePlaceStore = create<PlaceStore>()(
       sharedIds: [],
       readOnlyIds: [],
 
-      createTrip: (name, country, trip, concept) => {
+      createTrip: (name, country, trip, concept, prefs) => {
         const id = createId('folder');
-        const folder: Folder = { id, name, country, trip, places: [], itinerary: null };
+        const folder: Folder = { id, name, country, trip, places: [], itinerary: null, ...(prefs ? { prefs } : {}) };
         set((state) => ({ folders: [...state.folders, concept ? { ...folder, concept } : folder] }));
         return id;
       },
@@ -227,6 +231,16 @@ export const usePlaceStore = create<PlaceStore>()(
       movePlaceInPlan: (folderId, placeId, toDay, toIndex) =>
         set((state) => ({
           folders: editFolder(state, folderId, (folder) => movePlace(folder, placeId, toDay, toIndex)),
+        })),
+
+      addPlaceToDay: (folderId, place, day, meal) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => addToDay(folder, place, day, meal)),
+        })),
+
+      setPrefs: (folderId, prefs) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => ({ ...folder, prefs })),
         })),
 
       setConcept: (folderId, concept) =>

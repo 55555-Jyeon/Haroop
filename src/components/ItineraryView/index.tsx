@@ -11,10 +11,12 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { dayColor } from '../../lib/mapLayers';
-import { BedDouble, ExternalLink, Lightbulb, Plane } from 'lucide-react';
+import { BedDouble, Check, ExternalLink, Lightbulb, Pencil, Plane, Plus, Utensils } from 'lucide-react';
 import { isAirport, legMode, requestDayTravel } from '../../lib/airportLegs';
 import { dayEnds } from '../../lib/itinerary';
-import { SLOT_LABELS } from '../../lib/slots';
+import { mealGaps, mealsFor } from '../../lib/meals';
+import { findAirport } from '../../lib/airports';
+import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { sumTransit, transitKey } from '../../lib/transit';
 import { requestTransit, sampleDeparture } from '../../lib/transitApi';
 import clsx from 'clsx';
@@ -28,7 +30,9 @@ import {
 } from '../../lib/travelTimesApi';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { DayTravelType, Itinerary, Place } from '../../types';
+import { AddToDayDialog } from '../AddToDayDialog';
 import { PlaceActions } from '../PlaceActions';
+import { PlaceLinks } from '../PlaceLinks';
 import { TransitInput } from '../TransitInput';
 import { MoveMenu } from './MoveMenu';
 import { DroppableDay, SortableStop } from './Sortable';
@@ -92,6 +96,15 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const setTravelTimes = usePlaceStore((s) => s.setTravelTimes);
   const movePlaceInPlan = usePlaceStore((s) => s.movePlaceInPlan);
   const canEdit = useCanEdit(folderId);
+  // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
+  const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
+  const [localEditing, setLocalEditing] = useState(false);
+  const editing = canEdit && (isShared || localEditing);
+  const [adding, setAdding] = useState<{ day: number; meal?: MealType } | null>(null);
+  const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
+  const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
+  const country = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.country);
+  const city = (trip && findAirport(trip.destinationCode)?.city) ?? country ?? '';
   const [draggingId, setDraggingId] = useState<string | null>(null);
   // 키보드로 끌 때 장소가 있는 일자 카드까지 대상이면, 방향키가 장소보다 카드를 먼저 잡는다
   const [byKeyboard, setByKeyboard] = useState(false);
@@ -138,6 +151,20 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
     setLoadingDay(null);
   };
 
+  const mealGap = (day: number, meal: MealType) => (
+    <li key={`gap-${meal}`} className={styles.gap}>
+      <Utensils size={15} />
+      <span>
+        {SLOT_LABELS[meal]} <em>식당 미정</em>
+      </span>
+      {canEdit && (
+        <button type="button" onClick={() => setAdding({ day, meal })}>
+          식당 정하기
+        </button>
+      )}
+    </li>
+  );
+
   const byId = new Map(places.map((p) => [p.id, p]));
   const dayNumbers = itinerary.days.map((d) => d.day);
   const nameOf = (id: string | number) => byId.get(String(id))?.name ?? '장소';
@@ -159,7 +186,8 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
 
   useEffect(
     function fetchTravelTimesForMode() {
-      if (!routedMode || (travelDays && hasPaths) || routingNotConfigured) return;
+      // createdAt 0은 아직 저장되지 않은 빈 일정이라 받을 것이 없다
+      if (!routedMode || !itinerary.createdAt || (travelDays && hasPaths) || routingNotConfigured) return;
 
       const controller = new AbortController();
       const dayCoordinates = toDayCoordinates(itinerary.days, places, itinerary.lodging);
@@ -195,11 +223,24 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   return (
     <div className={styles.wrap}>
       <div className={styles.summaryRow}>
-        <span className={clsx(styles.badge, { [styles.aiBadge]: itinerary.source === 'ai' })}>
-          {itinerary.manual ? '직접 정리' : itinerary.source === 'ai' ? 'AI 추천' : '거리 기반'}
-        </span>
+        {itinerary.createdAt > 0 && (
+          <span className={clsx(styles.badge, { [styles.aiBadge]: itinerary.source === 'ai' })}>
+            {itinerary.manual ? '직접 정리' : itinerary.source === 'ai' ? 'AI 추천' : '거리 기반'}
+          </span>
+        )}
         {itinerary.summary && <p className={styles.summary}>{itinerary.summary}</p>}
+        {!isShared && canEdit && places.length > 0 && (
+          <button
+            type="button"
+            className={clsx(styles.editButton, { [styles.editDone]: localEditing })}
+            onClick={() => setLocalEditing(!localEditing)}
+          >
+            {localEditing ? <Check size={15} /> : <Pencil size={14} />} {localEditing ? '완료' : '일정 수정'}
+          </button>
+        )}
       </div>
+
+      {editing && <p className={styles.editHint}>손잡이를 끌거나 [옮기기]로 순서와 날짜를 바꿀 수 있어요.</p>}
 
       <div className={styles.modeRow}>
         <div className={styles.modeToggle} role="radiogroup" aria-label="이동 수단">
@@ -247,6 +288,9 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           if (focusDay !== null && day.day !== focusDay) return null;
           const route = day.placeIds.map((id) => byId.get(id)).filter((p): p is Place => Boolean(p));
           const visitCount = route.length;
+          const sightCount = route.filter((p) => !isMeal(p.slot)).length;
+          const mealCount = visitCount - sightCount;
+          const gaps = mealGaps(route, mealsFor(trip, dayIndex, prefs));
           const ends = dayEnds(day, itinerary.lodging);
           const stops = toStops(route, ends);
           // 직선 거리도 화면 순서(시작점 → … → 끝점)에 맞춘다 (받아 온 이동 시간 구간과 같은 순서)
@@ -298,11 +342,13 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                 <span className={styles.total}>
                   {route.length === 0
                     ? '자유 일정'
-                    : `${route.length}곳 · ${timeLabel}`}
+                    : [sightCount && `${sightCount}곳`, mealCount && `식사 ${mealCount}`, timeLabel]
+                        .filter(Boolean)
+                        .join(' · ')}
                 </span>
               </div>
 
-              {route.length > CROWDED_PLACES && <p className={styles.crowded}>하루에 돌기엔 빡빡해요.</p>}
+              {sightCount > CROWDED_PLACES && <p className={styles.crowded}>하루에 돌기엔 빡빡해요.</p>}
 
               {canEdit && emptyLegs.length > 0 && (
                 <button
@@ -324,6 +370,10 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
               <ol className={styles.stops}>
                 {stops.map((stop, i) => {
                   const { place } = stop;
+                  // 이 장소 앞에 올 빈 끼니 자리 (도착 지점 앞은 마지막 자리)
+                  const before = gaps.filter(
+                    (gap) => (stop.order !== null && gap.index === stop.order - 1) || (stop.key === 'end' && gap.index === visitCount),
+                  );
                   const next = stops[i + 1]?.place;
                   const leg = legs?.[i];
                   const nextMode = next ? legMode(mode, place, next) : mode;
@@ -338,11 +388,20 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                         {!isAnchor ? stop.order : isAirport(place) ? <Plane size={14} /> : <BedDouble size={14} />}
                       </span>
                       <div className={styles.stopInfo}>
-                        <span className={styles.stopName}>{place.name}</span>
+                        {isAirport(place) ? (
+                          <span className={styles.stopName}>{place.name}</span>
+                        ) : (
+                          <PlaceLinks place={place} city={city} className={styles.stopName} />
+                        )}
                         <span className={styles.stopCategory}>{stop.label}</span>
-                        {!isAnchor && place.slot && <span className={styles.slot}>{SLOT_LABELS[place.slot]}</span>}
+                        {!isAnchor && place.slot && (
+                          <span className={clsx(styles.slot, { [styles.mealSlot]: isMeal(place.slot) })}>
+                            {isMeal(place.slot) && <Utensils size={11} />}
+                            {SLOT_LABELS[place.slot]}
+                          </span>
+                        )}
                         {!isAnchor && place.note && <span className={styles.stopNote}>{place.note}</span>}
-                        {canEdit && !isAnchor && (
+                        {editing && !isAnchor && (
                           <span className={styles.stopActions}>
                             <PlaceActions folderId={folderId} place={place} />
                             <MoveMenu
@@ -393,26 +452,38 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                       )}
                     </>
                   );
-                  return stop.order === null ? (
-                    <li key={stop.key} className={styles.stop}>
-                      {body}
-                    </li>
-                  ) : (
+                  return (
                     <Fragment key={stop.key}>
-                      <SortableStop
-                        id={place.id}
-                        name={place.name}
-                        day={day.day}
-                        index={stop.order - 1}
-                        disabled={!canEdit}
-                      >
-                        {body}
-                      </SortableStop>
+                      {before.map((gap) => mealGap(day.day, gap.meal))}
+                      {stop.order === null ? (
+                        <li className={styles.stop}>{body}</li>
+                      ) : (
+                        <SortableStop
+                          id={place.id}
+                          name={place.name}
+                          day={day.day}
+                          index={stop.order - 1}
+                          disabled={!editing}
+                          className={isMeal(place.slot) ? styles.mealStop : undefined}
+                        >
+                          {body}
+                        </SortableStop>
+                      )}
                     </Fragment>
                   );
                 })}
+                {/* 앞의 장소가 끝이거나 장소가 없는 날의 남은 끼니 */}
+                {gaps
+                  .filter((gap) => gap.index === visitCount && !stops.some((s) => s.key === 'end'))
+                  .map((gap) => mealGap(day.day, gap.meal))}
               </ol>
               </SortableContext>
+
+              {canEdit && (
+                <button type="button" className={styles.addToDay} onClick={() => setAdding({ day: day.day })}>
+                  <Plus size={15} /> 일정 추가
+                </button>
+              )}
 
               {day.tips && day.tips.length > 0 && (
                 <ul className={styles.tips}>
@@ -452,6 +523,9 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           </>
         )}
       </p>
+      {adding && canEdit && (
+        <AddToDayDialog folderId={folderId} day={adding.day} meal={adding.meal} onClose={() => setAdding(null)} />
+      )}
     </div>
   );
 }

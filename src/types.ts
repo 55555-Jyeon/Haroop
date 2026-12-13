@@ -83,6 +83,18 @@ export interface TripInfo {
   returnFlight?: string;
 }
 
+export type PaceType = 'relaxed' | 'normal' | 'packed';
+
+/** 여행을 짜기 전에 물어보는 취향 */
+export interface TripPrefs {
+  breakfast: boolean;
+  pace: PaceType;
+  /** 하루에 둘러볼 장소 수(식사 제외) */
+  perDay: number;
+  interests: string[];
+  companion?: string;
+}
+
 export interface Folder {
   id: string;
   name: string;
@@ -92,6 +104,7 @@ export interface Folder {
   trip?: TripInfo;
   /** AI 초안에 쓰는 여행 컨셉 */
   concept?: string;
+  prefs?: TripPrefs;
   /** 사용자가 넣은 구간별 대중교통 시간(분). 키는 transitKey(장소, 장소) */
   transitMinutes?: Record<string, number>;
   /** 자동으로 불러온 구간의 노선. from은 조회할 때의 출발 장소 id */

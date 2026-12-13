@@ -1,7 +1,10 @@
-import type { Folder, Itinerary, ItineraryDay, Place } from '../types';
+import type { Folder, Itinerary, ItineraryDay, Place, TripInfo } from '../types';
 import { buildDayPlans } from './dayPlans';
 import { centroidOf, haversineKm } from './geo';
 import { dayEnds, toItineraryDay } from './itinerary';
+import { insertIndex } from './meals';
+import { isMeal, type MealType } from './slots';
+import { tripDayCount } from './trip';
 
 /** 그날의 장소를 주어진 순서 그대로 두고 시작점·끝점과 거리를 다시 계산한다 */
 function buildDays(folder: Folder, old: Itinerary, routes: Place[][]): ItineraryDay[] {
@@ -66,9 +69,52 @@ export function keepOrder(folder: Folder, now = Date.now()): Itinerary | null {
   const placed = new Set(routes.flat().map((p) => p.id));
 
   for (const place of places.filter((p) => !placed.has(p.id))) {
-    const distances = routes.map((route) => (route.length ? haversineKm(place, centroidOf(route)) : Infinity));
+    const meal = isMeal(place.slot) ? place.slot : undefined;
+    // 식당은 그 끼니가 빈 날부터 찾는다
+    const open = meal && routes.some((route) => !route.some((p) => p.slot === meal));
+    const distances = routes.map((route) => {
+      if (open && route.some((p) => p.slot === meal)) return Infinity;
+      return route.length ? haversineKm(place, centroidOf(route)) : Number.MAX_VALUE;
+    });
     const nearest = distances.indexOf(Math.min(...distances));
-    routes[nearest].push(place);
+    routes[nearest].splice(insertIndex(routes[nearest], meal), 0, place);
   }
   return toManual(folder, itinerary, routes, now);
+}
+
+/** 아직 아무것도 없는 일정. createdAt 0은 저장된 적이 없다는 뜻 */
+export function blankItinerary(trip: TripInfo): Itinerary {
+  const dayCount = tripDayCount(trip.startDate, trip.endDate);
+  return {
+    dayCount,
+    days: Array.from({ length: dayCount }, (_, i) => toItineraryDay(i + 1, [])),
+    source: 'local',
+    createdAt: 0,
+    manual: true,
+  };
+}
+
+/** 그날에 장소를 넣는다. 다른 날에 있던 곳이면 옮긴다. meal이 있으면 그 끼니의 식당이 된다 */
+export function addToDay(folder: Folder, place: Place, day: number, meal?: MealType, now = Date.now()): Folder {
+  const itinerary = folder.itinerary ?? (folder.trip && blankItinerary(folder.trip));
+  const to = itinerary?.days.findIndex((d) => d.day === day) ?? -1;
+  if (!itinerary || to < 0 || folder.lodging?.id === place.id) return folder;
+
+  const { slot, ...rest } = folder.places.find((p) => p.id === place.id) ?? place;
+  // 장소로 넣으면 식사 표시만 떼고, 다른 시간대는 남긴다
+  const nextSlot = meal ?? (isMeal(slot) ? undefined : slot);
+  const added: Place = { ...rest, ...(nextSlot ? { slot: nextSlot } : {}) };
+  const places = folder.places.some((p) => p.id === added.id)
+    ? folder.places.map((p) => (p.id === added.id ? added : p))
+    : [...folder.places, added];
+
+  const routes = routesOf(itinerary, places).map((route) => route.filter((p) => p.id !== added.id));
+  routes[to].splice(insertIndex(routes[to], meal), 0, added);
+  const next = {
+    ...folder,
+    places,
+    ...(folder.spares ? { spares: folder.spares.filter((p) => p.id !== added.id) } : {}),
+    ...(folder.excluded ? { excluded: folder.excluded.filter((p) => p.id !== added.id) } : {}),
+  };
+  return { ...next, itinerary: toManual(next, itinerary, routes, now) };
 }

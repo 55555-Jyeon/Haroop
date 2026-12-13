@@ -1,7 +1,9 @@
 import { BedDouble, MapPin } from 'lucide-react';
+import { findAirport } from '../../lib/airports';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
 import { PlaceActions } from '../PlaceActions';
+import { PlaceLinks } from '../PlaceLinks';
 import { SparePrompt } from '../SparePrompt';
 import styles from './style.module.scss';
 
@@ -13,6 +15,7 @@ export function PlaceList({ folder }: PlaceListProps) {
   const restorePlace = usePlaceStore((s) => s.restorePlace);
   const setLodging = usePlaceStore((s) => s.setLodging);
   const excluded = folder.excluded ?? [];
+  const city = (folder.trip && findAirport(folder.trip.destinationCode)?.city) ?? folder.country;
 
   return (
     <div className={styles.wrap}>
@@ -25,7 +28,7 @@ export function PlaceList({ folder }: PlaceListProps) {
             <li key={place.id} className={styles.item}>
               <MapPin className={styles.pin} size={20} />
               <div className={styles.info}>
-                <span className={styles.name}>{place.name}</span>
+                <PlaceLinks place={place} city={city} className={styles.name} />
                 <span className={styles.category}>
                   {[place.category, place.localName].filter(Boolean).join(' · ')}
                 </span>

@@ -19,8 +19,8 @@ describe('openSlots', () => {
   it('늦게 도착한 첫날엔 점심이, 일찍 떠나는 마지막 날엔 저녁·야경이 없다', () => {
     const late = { ...trip, arrivalTime: '14:00', departureTime: '17:00' };
     expect(openSlots(late, 0, 3)).toEqual(['afternoon', 'dinner', 'night']);
-    expect(openSlots(late, 1, 3)).toEqual(['morning', 'lunch', 'afternoon', 'dinner', 'night']);
-    expect(openSlots(late, 2, 3)).toEqual(['morning', 'lunch', 'afternoon']);
+    expect(openSlots(late, 1, 3)).toEqual(['breakfast', 'morning', 'lunch', 'afternoon', 'dinner', 'night']);
+    expect(openSlots(late, 2, 3)).toEqual(['breakfast', 'morning', 'lunch', 'afternoon']);
   });
 });
 

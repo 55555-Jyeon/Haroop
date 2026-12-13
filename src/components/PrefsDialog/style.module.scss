@@ -1,0 +1,89 @@
+@use '../../styles/tokens' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1300;
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(480px, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  background: $card-bg;
+  border: 1px solid $border;
+  border-radius: $radius;
+  padding: 1.25rem;
+  z-index: 1301;
+
+  // 모바일은 엄지가 닿는 아래에서 올라온다
+  @include mobile {
+    top: auto;
+    left: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    max-height: 85dvh;
+    border-radius: $radius $radius 0 0;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 1.05rem;
+}
+
+.close {
+  @include reset-button;
+  display: inline-flex;
+  color: $text-sub;
+  padding: 0.5rem;
+}
+
+.description {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: $text-sub;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.primary,
+.secondary {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: $radius-sm;
+  font-weight: 600;
+}
+
+.primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.secondary {
+  border: 1px solid $border;
+}

@@ -3,11 +3,12 @@ import { centroidOf, haversineKm, type LatLng } from './geo';
 import { dayWindow, tripDayCount } from './trip';
 
 /** 하루 중 어울리는 시간대. 순서대로 앞선다 */
-export const SLOTS = ['morning', 'lunch', 'afternoon', 'dinner', 'night'] as const;
+export const SLOTS = ['breakfast', 'morning', 'lunch', 'afternoon', 'dinner', 'night'] as const;
 export type SlotType = (typeof SLOTS)[number];
 
 export const SLOT_LABELS: Record<SlotType, string> = {
-  morning: '아침',
+  breakfast: '아침',
+  morning: '오전',
   lunch: '점심',
   afternoon: '오후',
   dinner: '저녁',
@@ -18,10 +19,14 @@ export const parseSlot = (value: unknown): SlotType | undefined => SLOTS.find((s
 
 export const slotRank = (slot: SlotType) => SLOTS.indexOf(slot);
 
-export const isMeal = (slot: SlotType | undefined) => slot === 'lunch' || slot === 'dinner';
+export const MEALS = ['breakfast', 'lunch', 'dinner'] as const;
+export type MealType = (typeof MEALS)[number];
+
+export const isMeal = (slot: SlotType | undefined): slot is MealType => MEALS.some((meal) => meal === slot);
 
 /** 그 시간대를 넣으려면 활동 시간이 이 시각 전에 시작하고 이 시각 뒤에 끝나야 한다 */
 const SLOT_HOURS: Record<SlotType, { startBy: number; endFrom: number }> = {
+  breakfast: { startBy: 9.5, endFrom: 10 },
   morning: { startBy: 10, endFrom: 10 },
   lunch: { startBy: 13, endFrom: 12.5 },
   afternoon: { startBy: 17, endFrom: 14 },
@@ -36,7 +41,7 @@ export function openSlots(trip: TripInfo, day: number, count = tripDayCount(trip
 }
 
 /** 날마다 하나씩만 두는 시간대 */
-const ONE_PER_DAY: SlotType[] = ['lunch', 'dinner', 'night'];
+const ONE_PER_DAY: SlotType[] = ['breakfast', 'lunch', 'dinner', 'night'];
 /** 되돌려 줄 곳에 시간대가 있으면 없는 곳보다 뒤로 미룬다 */
 const SLOTTED_SWAP_PENALTY_KM = 5;
 

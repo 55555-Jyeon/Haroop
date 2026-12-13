@@ -211,3 +211,17 @@ describe('여행 날짜별 조건', () => {
     expect(dayEnds({ end: airport }, hotel)).toEqual({ start: undefined, end: airport });
   });
 });
+
+describe('mergeAiPlan 식사 자리', () => {
+  it('AI가 식당을 아무 데나 놓아도 점심은 가운데, 저녁은 끝에 둔다', () => {
+    const points = [
+      { id: 'd', lat: 35, lng: 139, slot: 'dinner' as const },
+      { id: 'a', lat: 35.01, lng: 139 },
+      { id: 'b', lat: 35.02, lng: 139 },
+      { id: 'l', lat: 35.03, lng: 139, slot: 'lunch' as const },
+    ];
+    const draft = buildItinerary(points, 1);
+    const merged = mergeAiPlan(draft, points, { days: [{ placeIds: ['d', 'a', 'b', 'l'] }] });
+    expect(merged.days[0].placeIds).toEqual(['a', 'l', 'b', 'd']);
+  });
+});

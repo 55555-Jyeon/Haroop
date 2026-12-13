@@ -1,5 +1,6 @@
 import type { ItineraryDay, Place } from '../types';
-import { balanceSlots, isMeal, slotRank, type SlotType } from './slots';
+import { mealIndex } from './meals';
+import { balanceSlots, isMeal, MEALS, slotRank, type SlotType } from './slots';
 import { MAX_TRIP_DAYS } from './trip';
 import { centroidOf, haversineKm, type LatLng } from './geo';
 
@@ -383,6 +384,15 @@ const cleanTips = (value: unknown) =>
         .slice(0, MAX_TIPS)
     : [];
 
+/** 식당을 빼고 순서를 잡은 뒤 끼니 자리에 다시 끼운다 */
+function withMealsInPlace(route: RoutePoint[]): RoutePoint[] {
+  const next = route.filter((p) => !isMeal(p.slot));
+  for (const meal of MEALS) {
+    for (const place of route.filter((p) => p.slot === meal)) next.splice(mealIndex(next, meal), 0, place);
+  }
+  return next;
+}
+
 /**
  * AI 응답을 검증해 일정에 합친다.
  * 일수가 같고 모든 장소가 정확히 한 번씩 들어 있을 때만 AI 구성을 쓰고, 아니면 초안을 그대로 돌려준다.
@@ -415,7 +425,7 @@ export function mergeAiPlan(
   if (seen.size !== places.length) return fallback;
 
   const merged = (days as AiPlanDay[]).map((day, i) => {
-    const route = (day.placeIds as string[]).map((id) => byId.get(id)!);
+    const route = withMealsInPlace((day.placeIds as string[]).map((id) => byId.get(id)!));
     const theme = cleanText(day.theme, MAX_THEME_LENGTH);
     const tips = cleanTips(day.tips);
     const { start, end } = draft[i];

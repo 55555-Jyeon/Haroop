@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Folder, Place, TripInfo } from '../types';
-import { keepOrder, movePlace } from './manualPlan';
+import { addToDay, keepOrder, movePlace } from './manualPlan';
 
 const spot = (id: string, lat: number): Place => ({ id, name: id, category: '관광지', lat, lng: 139.7 });
 const places = [spot('a', 35.6), spot('b', 35.61), spot('c', 35.8), spot('d', 35.81)];
@@ -75,5 +75,38 @@ describe('keepOrder', () => {
 
   it('장소가 하나도 없으면 일정도 없다', () => {
     expect(keepOrder({ ...manual, places: [] })).toBeNull();
+  });
+});
+
+describe('addToDay', () => {
+  it('새 장소를 그날에 넣고 직접 정리한 일정이 된다', () => {
+    const next = addToDay(folder, spot('e', 35.62), 1);
+    expect(ids(next)).toEqual([['a', 'b', 'e'], ['c', 'd'], []]);
+    expect(next.places.map((p) => p.id)).toContain('e');
+    expect(next.itinerary!.manual).toBe(true);
+  });
+
+  it('끼니를 고르면 식당이 되고, 점심은 가운데에 들어간다', () => {
+    const next = addToDay(folder, spot('e', 35.62), 1, 'lunch');
+    expect(ids(next)[0]).toEqual(['a', 'e', 'b']);
+    expect(next.places.find((p) => p.id === 'e')!.slot).toBe('lunch');
+  });
+
+  it('다른 날에 있던 곳은 옮기고, 뺀 곳에서 지운다', () => {
+    expect(ids(addToDay(folder, places[0], 3))).toEqual([['b'], ['c', 'd'], ['a']]);
+    const removed = { ...folder, excluded: [spot('e', 35.62)] };
+    expect(addToDay(removed, spot('e', 35.62), 1).excluded).toEqual([]);
+  });
+
+  it('일정이 없으면 여행 날짜만큼 만들어 넣는다', () => {
+    const trip: TripInfo = { originCode: 'ICN', destinationCode: 'NRT', startDate: '2027-03-01', endDate: '2027-03-02' };
+    const next = addToDay({ ...folder, places: [], itinerary: null, trip }, spot('e', 35.62), 2);
+    expect(ids(next)).toEqual([[], ['e']]);
+    expect(next.itinerary!.createdAt).toBeGreaterThan(0);
+  });
+
+  it('없는 날이나 숙소는 그대로 둔다', () => {
+    expect(addToDay(folder, spot('e', 35.62), 9)).toBe(folder);
+    expect(addToDay({ ...folder, lodging: spot('e', 35.62) }, spot('e', 35.62), 1).places).toBe(folder.places);
   });
 });

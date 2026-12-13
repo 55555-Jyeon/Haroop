@@ -1,0 +1,48 @@
+@use '../../styles/tokens' as *;
+
+.trigger {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-start;
+  max-width: 100%;
+  text-align: left;
+
+  svg {
+    flex-shrink: 0;
+    color: $text-sub;
+  }
+}
+
+.menu {
+  min-width: 200px;
+  background: $card-bg;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  padding: 0.3rem;
+  z-index: 1400;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  color: $text-main;
+  font-size: 0.9rem;
+  text-decoration: none;
+  outline: none;
+
+  &[data-highlighted] {
+    background: $border;
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: $text-sub;
+  }
+}

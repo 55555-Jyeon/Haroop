@@ -1,0 +1,139 @@
+@use '../../styles/tokens' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1300;
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(480px, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  background: $card-bg;
+  border: 1px solid $border;
+  border-radius: $radius;
+  padding: 1.25rem;
+  z-index: 1301;
+
+  // 모바일은 엄지가 닿는 아래에서 올라온다
+  @include mobile {
+    top: auto;
+    left: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    max-height: 85dvh;
+    border-radius: $radius $radius 0 0;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 1.05rem;
+}
+
+.close {
+  @include reset-button;
+  display: inline-flex;
+  color: $text-sub;
+  padding: 0.5rem;
+}
+
+.kinds {
+  display: flex;
+  gap: 0.4rem;
+
+  button {
+    @include reset-button;
+    flex: 1;
+    min-height: 40px;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    font-size: 0.85rem;
+  }
+
+  .active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+}
+
+.form {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.form button,
+.row > button {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 40px;
+  padding: 0 0.7rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.list {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid $border;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  > span {
+    font-size: 0.75rem;
+    color: $text-sub;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sub {
+  font-size: 0.85rem;
+}
+
+.message {
+  font-size: 0.75rem;
+  color: $text-sub;
+}

@@ -24,7 +24,7 @@ describe('useDraftStore', () => {
     const id = create();
     await useDraftStore.getState().start(id);
     expect(draft.requestDraft).toHaveBeenCalledWith(
-      expect.objectContaining({ city: '도쿄', concept: '먹방', days: 3, count: 12 }),
+      expect.objectContaining({ city: '도쿄', concept: '먹방', days: 3, count: 15 }),
       expect.anything(),
     );
     expect(folderOf(id).places).toMatchObject([{ id: 'a' }]);

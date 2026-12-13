@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { buildDayPlans } from '../../lib/dayPlans';
+import { blankItinerary } from '../../lib/manualPlan';
 import { buildItinerary, clampDayCount, MAX_DAYS, mergeAiPlan } from '../../lib/itinerary';
 import { buildRecommendRequest, requestAiPlan } from '../../lib/recommendApi';
 import { tripDayCount } from '../../lib/trip';
@@ -96,6 +97,9 @@ export function Planner({ folder, focusDay }: PlannerProps) {
     setAiStatus('applied');
   };
 
+  // 담은 곳이 없어도 날짜가 있으면 빈 일자를 보여 주고 바로 채울 수 있게 한다
+  const itinerary = folder.itinerary ?? (folder.trip && placeCount === 0 ? blankItinerary(folder.trip) : null);
+
   const message = aiStatus !== 'idle' && aiStatus !== 'applied' ? AI_MESSAGES[aiStatus] : null;
 
   return (
@@ -132,7 +136,7 @@ export function Planner({ folder, focusDay }: PlannerProps) {
         </div>
       </div>
 
-      {placeCount === 0 && <p className={styles.message}>장소를 1곳 이상 담으면 일정을 추천해 드려요.</p>}
+      {placeCount === 0 && <p className={styles.message}>장소를 담으면 일정을 추천해 드려요. 날짜별로 바로 추가해도 돼요.</p>}
       {message && <p className={styles.message}>{message}</p>}
       {!folder.itinerary && placeCount > 0 && (
         <p className={styles.message}>
@@ -143,7 +147,7 @@ export function Planner({ folder, focusDay }: PlannerProps) {
       )}
 
       {canEdit && <SparePrompt folder={folder} />}
-      {folder.itinerary && <ItineraryView folderId={folder.id} itinerary={folder.itinerary} places={folder.places} focusDay={focusDay} />}
+      {itinerary && <ItineraryView folderId={folder.id} itinerary={itinerary} places={folder.places} focusDay={focusDay} />}
     </div>
   );
 }
