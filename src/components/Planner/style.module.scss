@@ -22,12 +22,20 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, $accent-from, $accent-to);
+  background: $primary;
+  border: 1px solid $primary;
   color: #fff;
   padding: 0.6rem 1.1rem;
   border-radius: $radius-sm;
   font-weight: 700;
   white-space: nowrap;
+}
+
+// 일정이 이미 있으면 다시 받기는 보조 버튼이다
+.again {
+  background: none;
+  border-color: $border;
+  color: $text-main;
 }
 
 .message {
@@ -36,7 +44,3 @@
   margin-top: 0.75rem;
 }
 
-.days {
-  font-size: 0.9rem;
-  color: $text-sub;
-}

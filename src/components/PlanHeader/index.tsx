@@ -31,9 +31,6 @@ export function PlanHeader({ folder, onAddPlaces }: PlanHeaderProps) {
         <a className={styles.chip} href={infoHref}>
           <BedDouble size={14} /> <span>{lodging?.name ?? '숙소 정하기'}</span>
         </a>
-        <a className={styles.chip} href={infoHref}>
-          예약 정보
-        </a>
       </div>
       {canEdit && (
         <button type="button" className={styles.add} onClick={onAddPlaces}>

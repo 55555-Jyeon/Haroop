@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  background: linear-gradient(135deg, $accent-from, $accent-to);
+  background: $primary;
   border-radius: $radius-sm;
   padding: 0.6rem 1rem;
   font-weight: 700;

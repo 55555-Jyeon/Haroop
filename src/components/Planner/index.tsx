@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { Sparkles } from 'lucide-react';
 import { buildDayPlans } from '../../lib/dayPlans';
 import { blankItinerary } from '../../lib/manualPlan';
@@ -107,11 +108,7 @@ export function Planner({ folder, focusDay }: PlannerProps) {
       <div className={styles.controls}>
         <h2>여행 일정</h2>
         <div className={styles.actions}>
-          {tripDays ? (
-            <span className={styles.days}>
-              {tripDays - 1}박 {tripDays}일
-            </span>
-          ) : (
+          {!tripDays && (
             <select
               aria-label="여행 일수"
               value={selectedDays}
@@ -127,7 +124,7 @@ export function Planner({ folder, focusDay }: PlannerProps) {
           )}
           <button
             type="button"
-            className={styles.recommend}
+            className={clsx(styles.recommend, { [styles.again]: folder.itinerary })}
             disabled={!canEdit || placeCount === 0 || aiStatus === 'loading'}
             onClick={handleRecommend}
           >
