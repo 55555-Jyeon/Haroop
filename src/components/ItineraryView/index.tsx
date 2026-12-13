@@ -89,6 +89,9 @@ const DRAG_INSTRUCTIONS =
 /** 하루에 이보다 많으면 빡빡하다고 알려 준다 */
 const CROWDED_PLACES = 6;
 
+/** 이 화면에서 자동으로 이미 물어본 대중교통 구간 */
+const autoAsked = new Set<string>();
+
 /** 서버에 키가 없으면 같은 화면에서 다시 요청하지 않는다 */
 let routingNotConfigured = false;
 
@@ -123,19 +126,16 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const [loadingDay, setLoadingDay] = useState<number | null>(null);
   const [transitNotice, setTransitNotice] = useState<{ day: number; text: string } | null>(null);
 
-  /** 그날 비어 있는 구간을 하나씩 조회해 채운다 */
-  const fillTransit = async (day: number, legs: [Place, Place][]) => {
+  /** 비어 있는 구간을 하나씩 조회해 채운다. 조회가 막히면 멈춘다 */
+  const fillTransit = async (day: number, legs: [Place, Place][], signal?: AbortSignal) => {
     setLoadingDay(day);
     setTransitNotice(null);
     let noRoute = 0;
     let failure: string | null = null;
     for (const [from, to] of legs) {
-      const result = await requestTransit(from, to, sampleDeparture(startDate, day, from.lng));
+      const result = await requestTransit(from, to, sampleDeparture(startDate, day, from.lng), signal);
       if (result.status === 'ok') {
-        setTransitMinutes(folderId, transitKey(from.id, to.id), result.minutes, {
-          from: from.id,
-          lines: result.lines,
-        });
+        setTransitMinutes(folderId, transitKey(from.id, to.id), result.minutes, { from: from.id, lines: result.lines });
       } else if (result.status === 'no-route') {
         noRoute += 1;
       } else {
@@ -145,10 +145,13 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
             : '대중교통 시간을 불러오지 못했어요. 직접 넣거나 다시 눌러 주세요.';
         break;
       }
+      // 답을 받은 구간은 자동으로 다시 묻지 않는다 (직접 지운 값이 되살아나지 않게)
+      autoAsked.add(`${folderId}:${transitKey(from.id, to.id)}`);
     }
     const text = failure ?? (noRoute ? `${noRoute}구간은 경로를 찾지 못했어요.` : null);
     if (text) setTransitNotice({ day, text });
     setLoadingDay(null);
+    return !failure;
   };
 
   const mealGap = (day: number, meal: MealType) => (
@@ -211,6 +214,35 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
     },
     // travelDays가 채워지면 멈춘다. 장소가 바뀌면 일정이 새로 만들어지므로 createdAt으로 충분
     [routedMode, itinerary.createdAt, Boolean(travelDays), hasPaths, folderId],
+  );
+
+  useEffect(
+    function fillTransitAutomatically() {
+      if (mode !== 'transit' || !canEdit || !itinerary.createdAt) return;
+      const controller = new AbortController();
+      const run = async () => {
+        const saved = usePlaceStore.getState().folders.find((f) => f.id === folderId)?.transitMinutes;
+        for (const day of itinerary.days) {
+          const route = day.placeIds.flatMap((id) => byId.get(id) ?? []);
+          const points = toStops(route, dayEnds(day, itinerary.lodging)).map((s) => s.place);
+          const legs = points
+            .slice(1)
+            .map((to, i): [Place, Place] => [points[i], to])
+            .filter(([from, to]) => {
+              const key = transitKey(from.id, to.id);
+              return saved?.[key] === undefined && !autoAsked.has(`${folderId}:${key}`);
+            });
+          if (legs.length && !(await fillTransit(day.day, legs, controller.signal))) return;
+        }
+      };
+      run().catch(() => undefined); // 취소됨
+      return () => {
+        controller.abort();
+        setLoadingDay(null);
+      };
+    },
+    // 일정이 바뀌면 createdAt이 바뀐다
+    [mode, canEdit, itinerary.createdAt, folderId],
   );
 
   const message =
