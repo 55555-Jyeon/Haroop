@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import clsx from 'clsx';
-import { AccountMenu, AccountMessage } from './components/Account';
+import { AccountMenu, AccountMessage, WelcomeToast } from './components/Account';
 import { HomePage } from './components/HomePage';
 import { JoinPage } from './components/JoinPage';
 import { MyTripsPage } from './components/MyTripsPage';
@@ -62,6 +62,7 @@ export default function App() {
         </div>
       </header>
       <AccountMessage />
+      <WelcomeToast />
 
       <main className={clsx(styles.page, { [styles.wide]: isPlan })}>
         {route.name === 'trip' ? (

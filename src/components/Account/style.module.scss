@@ -143,3 +143,29 @@
   display: inline-flex;
   padding: 0.4rem;
 }
+
+// 헤더 바로 아래 가운데에 뜨고, 아래 화면의 조작은 막지 않는다
+.toastArea {
+  position: fixed;
+  top: 68px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+  z-index: 1400;
+}
+
+.toast {
+  max-width: 100%;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: $card-bg;
+  border: 1px solid $border-strong;
+  border-radius: $radius-sm;
+  box-shadow: $shadow-panel;
+}

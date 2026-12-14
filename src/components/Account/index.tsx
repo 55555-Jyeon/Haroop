@@ -1,7 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { CircleUserRound, LogOut, Map as MapIcon, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TRIPS_HASH } from '../../lib/route';
 import { useAccountStore, type SavingType } from '../../store/useAccountStore';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -74,6 +74,30 @@ export function AccountMenu() {
         dismissible
       />
     </>
+  );
+}
+
+const WELCOME_MS = 3000;
+
+/** 로그인한 직후 잠깐 뜨는 환영 인사 */
+export function WelcomeToast() {
+  const { user, welcome, dismissWelcome } = useAccountStore();
+  const name = welcome && user ? user.name || user.email.split('@')[0] : null;
+
+  useEffect(
+    function hideWelcomeLater() {
+      if (!name) return;
+      const timer = setTimeout(dismissWelcome, WELCOME_MS);
+      return () => clearTimeout(timer);
+    },
+    [name, dismissWelcome],
+  );
+
+  // 화면 낭독기가 읽도록 빈 알림 영역을 항상 둔다
+  return (
+    <div className={styles.toastArea} role="status">
+      {name && <p className={styles.toast}>{name}님, 어서 오세요</p>}
+    </div>
   );
 }
 

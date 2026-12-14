@@ -73,6 +73,32 @@ afterEach(() => {
 });
 
 describe('useAccountStore', () => {
+  it('직접 로그인하면 환영 인사를 띄우고, 닫으면 사라진다', async () => {
+    await useAccountStore.getState().signIn();
+    expect(useAccountStore.getState().welcome).toBe(true);
+    useAccountStore.getState().dismissWelcome();
+    expect(useAccountStore.getState().welcome).toBe(false);
+  });
+
+  it('로그인해 둔 계정이 다시 연결될 때는 인사하지 않는다', () => {
+    fake.setUser(me);
+    expect(useAccountStore.getState().status).toBe('signed-in');
+    expect(useAccountStore.getState().welcome).toBe(false);
+  });
+
+  it('로그인 창을 닫으면 인사하지 않고, 나중에 다시 연결돼도 마찬가지다', async () => {
+    vi.mocked(fake.cloud.signIn).mockRejectedValueOnce({ code: 'auth/popup-closed-by-user' });
+    await useAccountStore.getState().signIn();
+    fake.setUser(me);
+    expect(useAccountStore.getState().welcome).toBe(false);
+  });
+
+  it('로그인하지 못하면 휴대폰에서도 원인을 알 수 있게 오류 코드를 보여 준다', async () => {
+    vi.mocked(fake.cloud.signIn).mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+    await useAccountStore.getState().signIn();
+    expect(useAccountStore.getState().message).toContain('(auth/network-request-failed)');
+  });
+
   it('허용되지 않은 주소에서 로그인하면 다시 시도하라고 하지 않고 원인을 알린다', async () => {
     vi.mocked(fake.cloud.signIn).mockRejectedValueOnce({ code: 'auth/unauthorized-domain' });
     await useAccountStore.getState().signIn();

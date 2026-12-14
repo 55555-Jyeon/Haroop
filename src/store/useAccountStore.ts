@@ -32,12 +32,15 @@ interface AccountStore {
   pendingCount: number;
   /** 화면에 알릴 문제 */
   message: string | null;
+  /** 직접 로그인한 직후의 환영 인사를 띄울지. 로그인해 둔 계정이 다시 연결될 때는 아니다 */
+  welcome: boolean;
   init: (load?: () => Promise<CloudType>) => Promise<void>;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   answerMigrate: (move: boolean) => void;
   deleteAccount: () => Promise<void>;
   dismissMessage: () => void;
+  dismissWelcome: () => void;
 }
 
 let cloud: CloudType | null = null;
@@ -166,7 +169,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     if (!user) {
       useShareStore.getState().disconnect();
       leaveAccount();
-      set({ status: 'signed-out', user: null, pendingCount: 0 });
+      set({ status: 'signed-out', user: null, pendingCount: 0, welcome: false });
       return;
     }
     if (get().user?.uid === user.uid) return;
@@ -185,6 +188,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     saving: 'saved',
     pendingCount: 0,
     message: null,
+    welcome: false,
 
     init: async (load) => {
       if (!load && !cloudConfigured) return;
@@ -197,14 +201,18 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     },
 
     signIn: async () => {
-      set({ message: null });
+      // 사용자 정보는 로그인 창이 닫히기 전에 올 수 있어 미리 켜 둔다
+      set({ message: null, welcome: true });
       try {
         await cloud?.signIn();
       } catch (error) {
         const code = (error as { code?: string }).code;
+        set({ welcome: false });
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
         set({
-          message: SIGN_IN_ERRORS[code ?? ''] ?? '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          message:
+            SIGN_IN_ERRORS[code ?? ''] ??
+            `로그인하지 못했어요. 잠시 후 다시 시도해 주세요.${code ? ` (${code})` : ''}`,
         });
       }
     },
@@ -278,5 +286,6 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     },
 
     dismissMessage: () => set({ message: null }),
+    dismissWelcome: () => set({ welcome: false }),
   };
 });
