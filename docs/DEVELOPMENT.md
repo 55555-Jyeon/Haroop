@@ -32,7 +32,7 @@ Firebase 설정이 없으면 로그인 버튼이 보이지 않고, 여행은 탭
 
 1. Firebase 프로젝트에서 웹 앱을 등록하고 Authentication의 Google 로그인과 Firestore를 켠다.
 2. `.env.example`을 `.env.local`로 복사해 값을 채운다. Vercel 환경 변수에도 같은 이름으로 넣는다.
-3. Authentication > Settings > Authorized domains에 배포 주소를 추가한다.
+3. Authentication > Settings > Authorized domains에 배포 주소를 추가한다. **배포 주소를 바꾸면 새 주소도 반드시 추가한다.** 빠지면 로그인만 `auth/unauthorized-domain`으로 실패한다.
 4. Firestore > Rules에 [firestore.rules](../firestore.rules) 내용을 붙여 넣고 게시한다. 규칙이 바뀌면 다시 게시한다.
 
 ## 구조

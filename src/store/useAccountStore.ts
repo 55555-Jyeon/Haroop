@@ -10,6 +10,11 @@ import { useShareStore } from './useShareStore';
 const GUEST_KEY = 'ftp-service:guest';
 const PUSH_DELAY_MS = 800;
 const FLUSH_TIMEOUT_MS = 8000;
+const SIGN_IN_ERRORS: Record<string, string> = {
+  'auth/popup-blocked': '로그인 창이 막혔어요. 팝업을 허용한 뒤 다시 눌러 주세요.',
+  // 배포 주소가 Firebase의 Authorized domains에 없을 때. 다시 눌러도 풀리지 않는다
+  'auth/unauthorized-domain': '이 주소에서는 아직 로그인할 수 없어요. (auth/unauthorized-domain)',
+};
 
 interface SyncMeta {
   uid: string;
@@ -199,10 +204,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
         const code = (error as { code?: string }).code;
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
         set({
-          message:
-            code === 'auth/popup-blocked'
-              ? '로그인 창이 막혔어요. 팝업을 허용한 뒤 다시 눌러 주세요.'
-              : '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          message: SIGN_IN_ERRORS[code ?? ''] ?? '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.',
         });
       }
     },

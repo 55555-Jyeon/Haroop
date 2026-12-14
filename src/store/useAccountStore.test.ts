@@ -73,6 +73,12 @@ afterEach(() => {
 });
 
 describe('useAccountStore', () => {
+  it('허용되지 않은 주소에서 로그인하면 다시 시도하라고 하지 않고 원인을 알린다', async () => {
+    vi.mocked(fake.cloud.signIn).mockRejectedValueOnce({ code: 'auth/unauthorized-domain' });
+    await useAccountStore.getState().signIn();
+    expect(useAccountStore.getState().message).toContain('auth/unauthorized-domain');
+  });
+
   it('브라우저에 여행이 있으면 로그인할 때 옮길지 묻고, 옮기면 계정에 올린다', async () => {
     usePlaceStore.setState({ folders: [trip('guest')] });
     await useAccountStore.getState().signIn();
