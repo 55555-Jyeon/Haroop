@@ -1,0 +1,11 @@
+@use '../../styles/tokens' as *;
+
+.illust {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: $primary;
+  background: $primary-soft;
+  border-radius: 50%;
+}

@@ -1,43 +1,59 @@
 @use '../../styles/tokens' as *;
 
+.bag {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  stroke: $point;
+}
+
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 1.1rem;
-  font-weight: 700;
+  gap: 0.3rem;
+  font-family: $font-display;
+  font-size: 1.25rem;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: $text-main;
 }
 
 .mark {
-  width: 38px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
+  color: $primary;
 }
 
-.script {
-  display: block;
-  width: min(250px, 70%);
-  height: auto;
-  margin: 0 auto;
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: $font-display;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
-.plane {
-  fill: var(--brand-4);
-}
+// 타일은 두 테마에서 같은 남청이라 선과 점 색도 고정한다
+.tile {
+  display: inline-flex;
+  padding: 10px;
+  color: #f2f9ff;
+  background: #153e5c;
+  border-radius: 24px;
 
-.stop1 {
-  stop-color: var(--brand-1);
-}
+  svg {
+    width: 68px;
+    height: 68px;
+  }
 
-.stop2 {
-  stop-color: var(--brand-2);
-}
-
-.stop3 {
-  stop-color: var(--brand-3);
-}
-
-.stop4 {
-  stop-color: var(--brand-4);
+  .point {
+    stroke: #8fe3ff;
+  }
 }

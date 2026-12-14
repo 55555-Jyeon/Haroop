@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import luggage from '../../assets/icons/luggage.png';
+import { Luggage } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { tripHash, TRIPS_HASH } from '../../lib/route';
 import { splitTrips, toDateString } from '../../lib/trip';
@@ -7,7 +7,8 @@ import { useAccountStore } from '../../store/useAccountStore';
 import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { TripPrefs } from '../../types';
-import { ScriptLogo } from '../Logo';
+import { Illust } from '../Illust';
+import { HeroLogo } from '../Logo';
 import { PrefsDialog } from '../PrefsDialog';
 import { TripCard } from '../TripCard';
 import { TripForm, type TripRangeType } from '../TripForm';
@@ -35,8 +36,12 @@ export function HomePage() {
   return (
     <div className={styles.home}>
       <div className={styles.brand}>
-        <ScriptLogo />
-        <p>하루를 완성하는 여행 일정</p>
+        <HeroLogo />
+        <p className={styles.slogan}>
+          일정은 하루프에게 맡기고
+          <br />
+          훌쩍 떠나요
+        </p>
       </div>
 
       <section className={styles.search}>
@@ -65,7 +70,7 @@ export function HomePage() {
 
       {folders.length > 0 && !isSignedIn && (
         <section className={styles.section}>
-          <img className={styles.luggage} src={luggage} width={64} height={64} alt="" />
+          <Illust icon={Luggage} size={64} className={styles.luggage} />
           <h2>지금 만든 여행</h2>
           <p className={styles.temp}>
             로그인하지 않아 저장되지 않아요. 탭을 닫으면 사라져요.

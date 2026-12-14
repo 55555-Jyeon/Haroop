@@ -1,8 +1,8 @@
 import { useAccountStore, type AccountStatusType } from '../../store/useAccountStore';
 import { useState } from 'react';
 import clsx from 'clsx';
-import { Plus } from 'lucide-react';
-import luggage from '../../assets/icons/luggage.png';
+import { Luggage, Plus } from 'lucide-react';
+import { Illust } from '../Illust';
 import { HOME_HASH } from '../../lib/route';
 import { splitTrips, toDateString } from '../../lib/trip';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -54,7 +54,7 @@ export function MyTripsPage() {
 
       {trips[tab].length === 0 ? (
         <div className={styles.empty}>
-          <img src={luggage} width={88} height={88} alt="" />
+          <Illust icon={Luggage} size={88} />
           <p>{tab === 'upcoming' ? '계획 중인 여행이 없어요.' : '지난 여행이 아직 없어요.'}</p>
         </div>
       ) : (

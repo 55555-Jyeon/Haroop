@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@fontsource/gothic-a1/800.css';
 import './styles/global.scss';
 import { useAccountStore } from './store/useAccountStore';
 
