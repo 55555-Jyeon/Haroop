@@ -9,16 +9,22 @@ import styles from './style.module.scss';
 export function LoopMark({ className }: { className?: string }) {
   const id = useId();
   return (
-    <svg className={clsx(styles.loop, className)} viewBox="221 180 332 332" aria-hidden="true">
+    <svg className={clsx(styles.loop, className)} viewBox="225 167 357 357" aria-hidden="true">
       <defs>
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="460">
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="476">
           <stop offset="0" stopColor="currentColor" />
           <stop offset="1" stopColor="currentColor" stopOpacity="0.05" />
         </linearGradient>
       </defs>
-      <path className={styles.ring} d="M390 479A134 134 0 0 1 390 211" />
-      <path className={styles.ring} d="M389 211A134 134 0 0 1 390 479" style={{ stroke: `url(#${id})` }} />
-      <path d="M313 351C311 340 328 340 336 346L408 433H418Q424 436 422 462H495C522 462 538 480 547 506H390L355 466Z" />
+      {/* 좁고 긴 타원을 살짝 기울여 빠른 느낌을 낸다 */}
+      <g transform="translate(403 345) skewX(-9) translate(-403 -345)">
+        <path className={styles.ring} d="M390 495A112 150 0 0 1 390 195" />
+        <path className={styles.ring} d="M389 195A112 150 0 0 1 390 495" style={{ stroke: `url(#${id})` }} />
+        <path
+          transform="translate(8 15)"
+          d="M313 351C311 340 328 340 336 346L408 433H418Q424 436 422 462H495C522 462 538 480 547 506H381L355 466Z"
+        />
+      </g>
     </svg>
   );
 }
