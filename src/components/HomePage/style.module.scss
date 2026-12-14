@@ -8,18 +8,23 @@
   margin: 0 auto;
 }
 
-.brand {
-  padding: 1rem 0 0.25rem;
-  text-align: center;
-
-}
-
 .slogan {
-  margin-top: 0.75rem;
+  padding: 0.5rem 0 0;
   font-family: $font-display;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.5;
+  text-align: center;
+
+  br {
+    display: none;
+  }
+
+  @include mobile {
+    br {
+      display: inline;
+    }
+  }
 }
 
 .search {

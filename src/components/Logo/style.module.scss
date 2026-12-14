@@ -26,29 +26,3 @@
   height: 26px;
   color: $primary;
 }
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: $font-display;
-  font-size: 2.2rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-// 타일은 두 테마에서 같은 남청이라 표시 색도 고정한다
-.tile {
-  display: inline-flex;
-  color: #f2f9ff;
-  background: #153e5c;
-  border-radius: 24px;
-
-  padding: 18px;
-
-  svg {
-    width: 52px;
-    height: 52px;
-  }
-}

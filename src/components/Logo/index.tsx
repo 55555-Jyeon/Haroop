@@ -38,15 +38,3 @@ export function Logo() {
     </span>
   );
 }
-
-/** 첫 화면용: 남청 타일의 표시 아래에 이름 */
-export function HeroLogo() {
-  return (
-    <span className={styles.hero}>
-      <span className={styles.tile}>
-        <LoopMark />
-      </span>
-      haroop
-    </span>
-  );
-}

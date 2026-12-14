@@ -8,7 +8,6 @@ import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { TripPrefs } from '../../types';
 import { Illust } from '../Illust';
-import { HeroLogo } from '../Logo';
 import { PrefsDialog } from '../PrefsDialog';
 import { TripCard } from '../TripCard';
 import { TripForm, type TripRangeType } from '../TripForm';
@@ -35,14 +34,11 @@ export function HomePage() {
 
   return (
     <div className={styles.home}>
-      <div className={styles.brand}>
-        <HeroLogo />
-        <p className={styles.slogan}>
-          일정은 하루프에게 맡기고
-          <br />
-          훌쩍 떠나요
-        </p>
-      </div>
+      {/* 로고는 상단바에 있어 여기는 슬로건만 둔다. 좁은 화면에서만 두 줄로 나눈다 */}
+      <p className={styles.slogan}>
+        일정은 하루프에게 맡기고 <br />
+        훌쩍 떠나요
+      </p>
 
       <section className={styles.search}>
         <h1>어디로 떠나세요?</h1>
