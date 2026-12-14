@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <rect width="48" height="48" rx="12" fill="#153E5C"/>
-  <svg x="6" y="6" width="36" height="36" viewBox="225 167 357 357">
+  <svg x="5" y="5" width="38" height="38" viewBox="54 -4 400 400">
     <defs>
-      <linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="214" x2="0" y2="476">
-        <stop offset="0" stop-color="#F2F9FF"/>
-        <stop offset="1" stop-color="#F2F9FF" stop-opacity="0.05"/>
+      <linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="105" x2="0" y2="350">
+        <stop offset="0" stop-color="#F2F9FF" stop-opacity="0.04"/>
+        <stop offset="1" stop-color="#F2F9FF"/>
       </linearGradient>
     </defs>
-    <g transform="translate(403 345) skewX(-9) translate(-403 -345)"><path d="M390 495A112 150 0 0 1 390 195" fill="none" stroke="#F2F9FF" stroke-width="52"/>
-    <path d="M389 195A112 150 0 0 1 390 495" fill="none" stroke="url(#f)" stroke-width="52"/>
-    <path fill="#F2F9FF" transform="translate(8 15)" d="M313 351C311 340 328 340 336 346L408 433H418Q424 436 422 462H495C522 462 538 480 547 506H381L355 466Z"/></g>
+    <g transform="translate(210 215) skewX(-9) translate(-210 -215)" fill="none" stroke-width="46">
+      <path d="M286 96C330 132 336 214 312 274C292 324 248 358 196 354" stroke="url(#f)"/>
+      <path d="M202 354L197 354C130 348 94 286 96 214C99 130 152 76 220 76C262 76 292 86 330 70" stroke="#F2F9FF" stroke-linecap="round"/>
+    </g>
+    <path fill="#F2F9FF" transform="translate(372 62) rotate(-26)" d="M66 0C66 -10 52 -12 40 -12L10 -12L-22 -56L-42 -56L-24 -12L-44 -12L-58 -30L-72 -30L-62 0L-72 30L-58 30L-44 12L-24 12L-42 56L-22 56L10 12L40 12C52 12 66 10 66 0Z"/>
   </svg>
 </svg>
