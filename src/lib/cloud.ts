@@ -42,9 +42,19 @@ export interface CloudType {
   share?: ShareCloudType;
 }
 
+/** Firebase의 로그인 처리 파일을 같은 주소에서 중계하는 곳 (vercel.json의 rewrites) */
+const PROXIED_HOST = 'haroop.vercel.app';
+
+/**
+ * 로그인을 처리할 주소. 사이트와 다른 주소를 거치면 휴대폰 브라우저에서 결과가 돌아오지 않을 수 있다.
+ * 여기에 주소를 더하면 구글 OAuth 클라이언트의 승인된 리디렉션 URI에도 더해야 한다.
+ */
+export const authDomainFor = (host: string | undefined, fallback: string) =>
+  host === PROXIED_HOST ? host : fallback;
+
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  authDomain: authDomainFor(globalThis.location?.hostname, import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
