@@ -1,36 +1,44 @@
+import { useId } from 'react';
 import clsx from 'clsx';
 import styles from './style.module.scss';
 
-/** 가볍게 메고 떠나는 가방. 왼쪽 선은 훌쩍 나서는 속도감이다 */
-export function BagMark({ className }: { className?: string }) {
+/**
+ * 하루의 고리에서 비행기 꼬리가 빠져나간다. 로고 모양은 여기와 public/favicon.svg에만 있다.
+ * 핀터레스트에서 가져온 시안을 옮긴 임시 로고라, 직접 만든 것으로 바꿀 예정이다.
+ */
+export function LoopMark({ className }: { className?: string }) {
+  const id = useId();
   return (
-    <svg className={clsx(styles.bag, className)} viewBox="0 0 48 48" aria-hidden="true">
-      <g transform="rotate(-9 27 27)">
-        <rect x="15" y="18" width="24" height="22" rx="8" />
-        <path d="M21 18v-2a6 6 0 0 1 12 0v2" />
-        <path className={styles.point} d="M22 30h10" />
-      </g>
-      <path d="M4 24h6M3 32h5" />
+    <svg className={clsx(styles.loop, className)} viewBox="221 180 332 332" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="460">
+          <stop offset="0" stopColor="currentColor" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0.05" />
+        </linearGradient>
+      </defs>
+      <path className={styles.ring} d="M390 479A134 134 0 0 1 390 211" />
+      <path className={styles.ring} d="M389 211A134 134 0 0 1 390 479" style={{ stroke: `url(#${id})` }} />
+      <path d="M313 351C311 340 328 340 336 346L408 433H418Q424 436 422 462H495C522 462 538 480 547 506H390L355 466Z" />
     </svg>
   );
 }
 
-/** 상단바용: 가방과 이름 */
+/** 상단바용: 표시와 이름 */
 export function Logo() {
   return (
     <span className={styles.logo}>
-      <BagMark className={styles.mark} />
+      <LoopMark className={styles.mark} />
       haroop
     </span>
   );
 }
 
-/** 첫 화면용: 남청 타일의 가방 아래에 이름 */
+/** 첫 화면용: 남청 타일의 표시 아래에 이름 */
 export function HeroLogo() {
   return (
     <span className={styles.hero}>
       <span className={styles.tile}>
-        <BagMark />
+        <LoopMark />
       </span>
       haroop
     </span>

@@ -1,15 +1,13 @@
 @use '../../styles/tokens' as *;
 
-.bag {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.loop {
+  fill: currentColor;
 }
 
-.point {
-  stroke: $point;
+.ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 54;
 }
 
 .logo {
@@ -24,8 +22,8 @@
 }
 
 .mark {
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   color: $primary;
 }
 
@@ -40,20 +38,17 @@
   letter-spacing: -0.03em;
 }
 
-// 타일은 두 테마에서 같은 남청이라 선과 점 색도 고정한다
+// 타일은 두 테마에서 같은 남청이라 표시 색도 고정한다
 .tile {
   display: inline-flex;
-  padding: 10px;
   color: #f2f9ff;
   background: #153e5c;
   border-radius: 24px;
 
-  svg {
-    width: 68px;
-    height: 68px;
-  }
+  padding: 18px;
 
-  .point {
-    stroke: #8fe3ff;
+  svg {
+    width: 52px;
+    height: 52px;
   }
 }
