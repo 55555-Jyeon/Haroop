@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/__/:path*",
+      "destination": "https://ftp-service-21fa6.firebaseapp.com/__/:path*"
+    }
+  ]
+}
