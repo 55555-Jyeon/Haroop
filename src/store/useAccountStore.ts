@@ -52,6 +52,13 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** 보냈고 아직 응답이 없는 값. 같은 값을 또 보내지 않는다 */
 const sending = new Map<string, { json: string | null; done: Promise<void> }>();
 
+const signInMessage = (error: unknown) => {
+  const code = (error as { code?: string }).code;
+  return (
+    SIGN_IN_ERRORS[code ?? ''] ?? `로그인하지 못했어요. 잠시 후 다시 시도해 주세요.${code ? ` (${code})` : ''}`
+  );
+};
+
 const read = <T>(key: string, storage: () => Storage = () => localStorage): T | null => {
   try {
     return JSON.parse(storage().getItem(key) ?? 'null') as T | null;
@@ -197,7 +204,15 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
         cloud.onUser(handleUser);
       } catch {
         set({ status: 'off' });
+        return;
       }
+      // 이동 방식 로그인은 페이지가 새로 열리므로, 돌아온 뒤에 결과를 확인한다
+      void cloud.finishRedirect?.().then(
+        (returned) => {
+          if (returned) set({ welcome: true });
+        },
+        (error: unknown) => set({ message: signInMessage(error) }),
+      );
     },
 
     signIn: async () => {
@@ -209,11 +224,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
         const code = (error as { code?: string }).code;
         set({ welcome: false });
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-        set({
-          message:
-            SIGN_IN_ERRORS[code ?? ''] ??
-            `로그인하지 못했어요. 잠시 후 다시 시도해 주세요.${code ? ` (${code})` : ''}`,
-        });
+        set({ message: signInMessage(error) });
       }
     },
 

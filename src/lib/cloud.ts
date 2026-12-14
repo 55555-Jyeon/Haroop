@@ -30,6 +30,8 @@ export interface ShareCloudType {
 export interface CloudType {
   onUser: (listener: (user: UserType | null) => void) => () => void;
   signIn: () => Promise<void>;
+  /** 페이지를 이동해 로그인하고 돌아온 것이면 true. 그 로그인이 실패했으면 던진다 */
+  finishRedirect?: () => Promise<boolean>;
   signOut: () => Promise<void>;
   /** 서버에서 확인된 전체 목록이 바뀔 때마다 알려 준다 */
   watchTrips: (uid: string, listener: (trips: SnapshotType) => void, onError: () => void) => () => void;
@@ -51,6 +53,12 @@ const PROXIED_HOST = 'haroop.vercel.app';
  */
 export const authDomainFor = (host: string | undefined, fallback: string) =>
   host === PROXIED_HOST ? host : fallback;
+
+/**
+ * 휴대폰은 로그인 창이 새 탭으로 열려, 결과를 넘기지 못하고 흰 화면에 멈출 수 있어 같은 탭에서 이동한다.
+ * 이동 방식은 로그인 처리 주소가 사이트와 같을 때만 믿을 수 있다.
+ */
+export const usesRedirect = (host: string | undefined, touch: boolean) => host === PROXIED_HOST && touch;
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -146,8 +154,11 @@ export async function loadCloud(): Promise<CloudType> {
         ),
       ),
     signIn: async () => {
-      await auth.signInWithPopup(session, provider);
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      if (usesRedirect(window.location.hostname, touch)) await auth.signInWithRedirect(session, provider);
+      else await auth.signInWithPopup(session, provider);
     },
+    finishRedirect: async () => (await auth.getRedirectResult(session)) !== null,
     signOut: () => auth.signOut(session),
     watchTrips: (uid, listener, onError) =>
       store.onSnapshot(

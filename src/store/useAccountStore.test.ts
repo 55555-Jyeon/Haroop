@@ -73,6 +73,18 @@ afterEach(() => {
 });
 
 describe('useAccountStore', () => {
+  it('페이지를 이동해 로그인하고 돌아오면 환영 인사를 띄운다', async () => {
+    await useAccountStore.getState().init(async () => ({ ...fake.cloud, finishRedirect: async () => true }));
+    expect(useAccountStore.getState().welcome).toBe(true);
+  });
+
+  it('이동해 로그인한 것이 실패하면 원인을 알린다', async () => {
+    const finishRedirect = async () => Promise.reject({ code: 'auth/network-request-failed' });
+    await useAccountStore.getState().init(async () => ({ ...fake.cloud, finishRedirect }));
+    await settle();
+    expect(useAccountStore.getState().message).toContain('(auth/network-request-failed)');
+  });
+
   it('직접 로그인하면 환영 인사를 띄우고, 닫으면 사라진다', async () => {
     await useAccountStore.getState().signIn();
     expect(useAccountStore.getState().welcome).toBe(true);
