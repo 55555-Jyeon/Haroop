@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { openOutsideKakao } from '../lib/inApp';
 import { cloudConfigured, loadCloud, type CloudType, type UserType } from '../lib/cloud';
 import { PLACES_KEY, SYNC_KEY } from '../lib/storage';
 import { reconcile, serialize, type SnapshotType } from '../lib/sync';
@@ -216,6 +217,8 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     },
 
     signIn: async () => {
+      // 카카오톡 안에서는 구글이 로그인을 막아, 기본 브라우저로 옮겨서 하게 한다
+      if (openOutsideKakao()) return;
       // 사용자 정보는 로그인 창이 닫히기 전에 올 수 있어 미리 켜 둔다
       set({ message: null, welcome: true });
       try {

@@ -29,6 +29,12 @@
     border-radius: $radius-sm;
   }
 
+  .sub {
+    background: none;
+    color: inherit;
+    border: 1px solid $border;
+  }
+
   a {
     font-size: 0.85rem;
     color: $text-sub;

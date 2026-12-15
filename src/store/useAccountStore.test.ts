@@ -208,3 +208,15 @@ describe('useAccountStore', () => {
     expect(useAccountStore.getState().saving).toBe('saving');
   });
 });
+
+describe('카카오톡 안에서 로그인', () => {
+  it('구글이 막으므로 로그인 창 대신 기본 브라우저를 연다', async () => {
+    const location = { href: 'https://haroop.vercel.app/' };
+    vi.stubGlobal('navigator', { userAgent: 'iPhone KAKAOTALK 10.8.5' });
+    vi.stubGlobal('window', { location });
+    await useAccountStore.getState().signIn();
+    vi.unstubAllGlobals();
+    expect(fake.cloud.signIn).not.toHaveBeenCalled();
+    expect(location.href).toContain('kakaotalk://web/openExternal');
+  });
+});

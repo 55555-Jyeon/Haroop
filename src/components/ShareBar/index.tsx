@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Copy, Lock, Pencil, Users, X } from 'lucide-react';
 import clsx from 'clsx';
+import { copyText } from '../../lib/clipboard';
 import { activeLock } from '../../lib/share';
 import { joinHash, TRIPS_HASH, tripHash } from '../../lib/route';
 import { useAccountStore } from '../../store/useAccountStore';
@@ -14,15 +15,6 @@ const SAVING_TEXT = { saving: '저장 중…', saved: '저장됨', error: '저�
 const TICK_MS = 10_000;
 
 const inviteLink = (id: string) => `${window.location.origin}${window.location.pathname}${joinHash(id)}`;
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** 함께 짜기: 공유, 누가 수정 중인지, 수정 시작·끝 */
 export function ShareBar({ folder }: { folder: Folder }) {
