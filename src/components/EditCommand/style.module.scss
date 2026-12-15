@@ -1,0 +1,44 @@
+@use '../../styles/tokens' as *;
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    @include reset-button;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border-radius: $radius-sm;
+    background: $primary;
+    color: $on-primary;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+.result {
+  font-size: 0.8rem;
+  color: $text-sub;
+}
+
+.error {
+  color: $danger;
+}

@@ -9,6 +9,7 @@ import { buildRecommendRequest, requestAiPlan } from '../../lib/recommendApi';
 import { tripDayCount } from '../../lib/trip';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
+import { EditCommand } from '../EditCommand';
 import { ItineraryView, type PlanModeType } from '../ItineraryView';
 import { SparePrompt } from '../SparePrompt';
 import styles from './style.module.scss';
@@ -163,6 +164,7 @@ export function Planner({ folder, focusDay }: PlannerProps) {
         </p>
       )}
 
+      {editing && itinerary && <EditCommand folder={folder} />}
       {editing && <SparePrompt folder={folder} />}
       {itinerary && (
         <ItineraryView
