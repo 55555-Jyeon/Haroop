@@ -37,6 +37,20 @@
   min-width: 0;
 }
 
+// 일정을 내려 읽다가도 날짜를 바꿔 볼 수 있게 위에 붙여 둔다
+.dayTabs {
+  position: sticky;
+  // 패널의 위 여백(PlanSheet .body)만큼 올려 붙여야 위로 글자가 비치지 않는다
+  top: -1.25rem;
+  z-index: 2;
+  padding: 0.5rem 0;
+  background: $card-bg;
+
+  @include mobile {
+    top: 0;
+  }
+}
+
 .job {
   font-size: 0.85rem;
   color: $text-sub;

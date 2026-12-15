@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { buildMapLayers, type MapMarker } from '../../lib/mapLayers';
+import { buildMapLayers, onlyDay, type MapMarker } from '../../lib/mapLayers';
 import { HALF_RATIO } from '../../lib/sheet';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Itinerary, Place } from '../../types';
@@ -12,7 +12,7 @@ interface MapViewProps {
   places: Place[];
   lodging: Place | null;
   itinerary: Itinerary | null;
-  /** 강조해서 볼 날. null이면 전체 */
+  /** 이날의 동선만 보여 준다. null이면 전체 */
   focusDay: number | null;
 }
 
@@ -54,10 +54,10 @@ function createPopup(marker: MapMarker): HTMLElement {
   return root;
 }
 
-function createIcon(marker: MapMarker, dimmed: boolean): L.DivIcon {
+function createIcon(marker: MapMarker): L.DivIcon {
   const isLodging = marker.kind === 'lodging';
   const el = document.createElement('span');
-  el.className = clsx(styles.marker, { [styles.lodgingMarker]: isLodging, [styles.dimmed]: dimmed });
+  el.className = clsx(styles.marker, { [styles.lodgingMarker]: isLodging });
   el.style.setProperty('--marker-color', marker.color);
   el.textContent = marker.kind === 'airport' ? '✈' : isLodging ? '숙' : marker.order !== null ? String(marker.order) : '';
   const size = isLodging ? 30 : 26;
@@ -117,13 +117,12 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
       if (!map || !group) return;
 
       group.clearLayers();
-      const isDimmed = (day: number | null, kind: MapMarker['kind'] = 'place') =>
-        kind === 'place' && focusDay !== null && day !== focusDay;
+      const shown = onlyDay(layers, focusDay);
 
-      layers.lines.forEach((line) => {
+      shown.lines.forEach((line) => {
         const path = L.polyline(line.points, {
           weight: line.followsRoad ? 5 : 3,
-          opacity: isDimmed(line.day) ? 0.15 : 0.85,
+          opacity: 0.85,
           // 도로 경로가 아닌 직선은 점선으로 구분
           dashArray: line.followsRoad ? undefined : '6 8',
         });
@@ -135,22 +134,17 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
         path.addTo(group);
       });
 
-      layers.markers.forEach((marker) => {
-        const dimmed = isDimmed(marker.day, marker.kind);
+      shown.markers.forEach((marker) => {
         L.marker([marker.lat, marker.lng], {
-          icon: createIcon(marker, dimmed),
+          icon: createIcon(marker),
           title: marker.name,
-          zIndexOffset: dimmed ? -1000 : marker.kind === 'lodging' ? 1000 : 0,
+          zIndexOffset: marker.kind === 'lodging' ? 1000 : 0,
         })
           .bindPopup(createPopup(marker))
           .addTo(group);
       });
 
-      const focused =
-        focusDay === null
-          ? layers.markers
-          : layers.markers.filter((m) => m.day === focusDay || m.kind === 'lodging');
-      const points = focused.map((m) => L.latLng(m.lat, m.lng));
+      const points = shown.markers.map((m) => L.latLng(m.lat, m.lng));
       if (points.length === 0) return;
       const bounds = L.latLngBounds(points);
       map.fitBounds(bounds, { ...fitPadding(map), ...(points.length === 1 && { maxZoom: SINGLE_PLACE_ZOOM }) });
@@ -162,6 +156,7 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
     <>
       <div ref={containerRef} className={styles.map} />
       <p className={styles.note}>
+        {focusDay !== null && `Day ${focusDay} 동선만 보여 줘요. `}
         {!itinerary
           ? '일정을 추천받으면 일자별 색과 방문 순서로 표시돼요.'
           : hasRoadLines

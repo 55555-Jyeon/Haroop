@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMapLayers, dayColor, DAY_COLORS, LODGING_COLOR, UNASSIGNED_COLOR } from './mapLayers';
+import { buildMapLayers, onlyDay, dayColor, DAY_COLORS, LODGING_COLOR, UNASSIGNED_COLOR } from './mapLayers';
 import type { Itinerary, Place } from '../types';
 
 const place = (id: string, lat: number): Place => ({ id, name: id, category: '기타', lat, lng: 139 });
@@ -94,5 +94,32 @@ describe('buildMapLayers', () => {
   it('일정에 있지만 지워진 장소는 건너뛴다', () => {
     const { markers } = buildMapLayers([place('a', 35.1)], itinerary);
     expect(markers.map((m) => m.id)).toEqual(['a']);
+  });
+});
+
+describe('onlyDay', () => {
+  it('고른 날의 장소와 선, 숙소만 남긴다', () => {
+    const lodging = place('h', 35);
+    const layers = buildMapLayers(places, itinerary, undefined, lodging);
+    const { markers, lines } = onlyDay(layers, 2);
+    expect(markers.map((m) => m.id)).toEqual(['h', 'c']);
+    expect(lines).toEqual([]);
+    expect(onlyDay(layers, 1).lines.map((l) => l.day)).toEqual([1]);
+  });
+
+  it('공항은 그 공항을 쓰는 날에만 보인다', () => {
+    const airport = { ...place('x', 35.5), category: '공항' };
+    const withAirport: Itinerary = {
+      ...itinerary,
+      days: [{ ...itinerary.days[0], start: airport }, itinerary.days[1]],
+    };
+    const layers = buildMapLayers(places, withAirport);
+    expect(onlyDay(layers, 1).markers.map((m) => m.id)).toContain('x');
+    expect(onlyDay(layers, 2).markers.map((m) => m.id)).not.toContain('x');
+  });
+
+  it('전체를 고르면 그대로다', () => {
+    const layers = buildMapLayers(places, itinerary);
+    expect(onlyDay(layers, null)).toBe(layers);
   });
 });

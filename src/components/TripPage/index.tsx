@@ -67,7 +67,11 @@ export function TripPage({ id }: { id: string }) {
           </div>
         )}
         <div className={styles.plan}>
-          {days.length > 1 && <DayTabs days={days} value={focusDay} label="볼 일자" onChange={setFocusDay} />}
+          {days.length > 1 && (
+            <div className={styles.dayTabs}>
+              <DayTabs days={days} value={focusDay} label="볼 일자" onChange={setFocusDay} />
+            </div>
+          )}
           <Planner folder={folder} focusDay={focusDay} />
           {canEdit && folder.places.length === 0 && (
             <button type="button" className={styles.emptyAdd} onClick={() => setDrawerOpen(true)}>

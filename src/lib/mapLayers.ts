@@ -26,6 +26,8 @@ export interface MapMarker {
   day: number | null;
   /** 그날 방문 순서(1부터). 일정이 없거나 숙소면 null */
   order: number | null;
+  /** 공항 마커만: 그 공항을 오가는 날 */
+  airportDays?: number[];
 }
 
 export interface MapLine {
@@ -76,7 +78,7 @@ export function buildMapLayers(
   const byId = new Map(places.map((p) => [p.id, p]));
   const assigned = new Set<string>();
   const lines: MapLine[] = [];
-  const airports = new Map<string, Place>();
+  const airports = new Map<string, { place: Place; days: number[] }>();
 
   itinerary.days.forEach((day, dayIndex) => {
     const route = day.placeIds.map((id) => byId.get(id)).filter((p): p is Place => Boolean(p));
@@ -87,7 +89,9 @@ export function buildMapLayers(
 
     const { start, end } = dayEnds(day, itinerary.lodging);
     const stops = route.length > 0 ? [start, ...route, end].filter((p): p is Place => Boolean(p)) : route;
-    stops.filter((p) => p.category === '공항').forEach((p) => airports.set(p.id, p));
+    stops
+      .filter((p) => p.category === '공항')
+      .forEach((p) => airports.set(p.id, { place: p, days: [...(airports.get(p.id)?.days ?? []), day.day] }));
     if (stops.length < 2) return;
 
     const roadPath = routePaths?.[dayIndex];
@@ -99,7 +103,20 @@ export function buildMapLayers(
     });
   });
 
-  airports.forEach((p) => markers.push({ ...toMarker(p, null, null), kind: 'airport', color: AIRPORT_COLOR }));
+  airports.forEach(({ place, days }) =>
+    markers.push({ ...toMarker(place, null, null), kind: 'airport', color: AIRPORT_COLOR, airportDays: days }),
+  );
   places.filter((p) => !assigned.has(p.id)).forEach((p) => markers.push(toMarker(p, null, null)));
   return { markers, lines };
+}
+
+/** 고른 날의 동선만 남긴다(숙소는 늘 보인다). null이면 전체 */
+export function onlyDay(layers: MapLayers, day: number | null): MapLayers {
+  if (day === null) return layers;
+  return {
+    markers: layers.markers.filter(
+      (m) => m.kind === 'lodging' || (m.kind === 'airport' ? m.airportDays?.includes(day) : m.day === day),
+    ),
+    lines: layers.lines.filter((line) => line.day === day),
+  };
 }
