@@ -279,3 +279,27 @@ describe('구간별 이동 수단과 직접 넣은 시간', () => {
     usePlaceStore.setState({ readOnlyIds: [] });
   });
 });
+
+describe('대중교통이 없는 구간과 도보 기준', () => {
+  const reset = () =>
+    usePlaceStore.setState({
+      folders: [{ id: 'f', name: '도쿄', country: '일본', places: [], itinerary: null }],
+      readOnlyIds: [],
+    });
+  const folder = () => usePlaceStore.getState().folders[0];
+
+  it('없다고 확인한 구간을 기억하고, 시간이 생기면 지운다', () => {
+    reset();
+    usePlaceStore.getState().setNoTransit('f', 'a>b');
+    expect(folder().noTransit).toEqual({ 'a>b': true });
+
+    usePlaceStore.getState().setTransitMinutes('f', 'a>b', 20);
+    expect(folder().noTransit).toEqual({});
+  });
+
+  it('걸을 수 있는 시간을 여행마다 정한다', () => {
+    reset();
+    usePlaceStore.getState().setWalkLimit('f', 10);
+    expect(folder().walkLimit).toBe(10);
+  });
+});

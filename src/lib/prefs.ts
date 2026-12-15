@@ -67,12 +67,13 @@ export const QUESTIONS: QuestionType[] = [
   },
   {
     id: 'walk',
-    title: '걷는 건 어떤가요?',
+    title: '대중교통이 없으면 몇 분까지 걸을까요?',
     options: [
-      { label: '많이 걸어도 좋아요', patch: { walk: 'much' } },
-      { label: '적게 걷고 싶어요', patch: { walk: 'little' } },
+      { label: '10분', hint: '적게 걷고, 넘으면 택시', patch: { walk: 'little', walkLimit: 10 } },
+      { label: '20분', hint: '적당히 걸어요', patch: { walk: undefined, walkLimit: 20 } },
+      { label: '30분', hint: '많이 걸어도 좋아요', patch: { walk: 'much', walkLimit: 30 } },
     ],
-    picked: same,
+    picked: (prefs, patch) => prefs.walkLimit === patch.walkLimit,
   },
   {
     id: 'companion',

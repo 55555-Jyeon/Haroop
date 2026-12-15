@@ -5,9 +5,6 @@
 const PLAN_URL = 'https://api.transitous.org/api/v1/plan';
 const USER_AGENT = 'Haroop/0.1 (+https://github.com/55555-Jyeon/Haroop)';
 const TIMEOUT_MS = 20_000;
-/** 대중교통이 없을 때 도보로 안내하는 상한(분). src/lib/schedule.ts의 WALK_LIMIT_MIN과 맞춘다 */
-const WALK_LIMIT_MIN = 20;
-
 interface RouteResult {
   minutes: number;
   /** 타는 순서대로의 노선. 걸어가는 게 빠르면 비어 있다 */
@@ -21,12 +18,12 @@ const shortest = (list: unknown): any =>
     .filter((i: any) => Number.isFinite(i?.duration) && Array.isArray(i?.legs))
     .sort((a: any, b: any) => a.duration - b.duration)[0];
 
-/** Transitous 응답에서 가장 짧은 경로를 고른다. 도보가 더 빠르면 도보. 대중교통이 없고 걷기엔 멀면 null */
+/** Transitous 응답에서 가장 짧은 경로를 고른다. 도보가 더 빠르면 도보. 대중교통이 없으면 null */
 export function pickRoute(data: unknown): RouteResult | null {
   const transit = shortest((data as any)?.itineraries);
   const walk = shortest((data as any)?.direct);
   const best = walk && (!transit || walk.duration <= transit.duration) ? walk : transit;
-  if (!best || (!transit && toMinutes(best.duration) >= WALK_LIMIT_MIN)) return null;
+  if (!transit) return null;
   const lines = best.legs
     .filter((leg: any) => leg?.mode !== 'WALK')
     .map((leg: any) => [leg?.routeShortName, leg?.agencyName].filter(Boolean).join(' '))

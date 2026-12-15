@@ -594,7 +594,18 @@
   }
 }
 
-.legMode {
+.walkLimit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  font-size: 0.85rem;
+  color: $text-sub;
+}
+
+.legMode,
+.walkLimit select {
   min-height: 32px;
   padding: 0 0.4rem;
   font: inherit;

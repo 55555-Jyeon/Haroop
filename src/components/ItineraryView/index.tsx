@@ -17,8 +17,8 @@ import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
-import { buildSchedule, formatClock, parseClock, shortWalkMinutes, type ScheduleItemType } from '../../lib/schedule';
-import { legTime } from '../../lib/legs';
+import { buildSchedule, formatClock, parseClock, WALK_LIMIT_MIN, type ScheduleItemType } from '../../lib/schedule';
+import { legTime, plannedMode } from '../../lib/legs';
 import { transitKey } from '../../lib/transit';
 import { dayStartMinutes } from '../../lib/trip';
 import { fetchEachLeg, requestTransit, sampleDeparture } from '../../lib/transitApi';
@@ -145,6 +145,11 @@ export function ItineraryView(props: ItineraryViewProps) {
   const legMinutes = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.legMinutes);
   const setLegMode = usePlaceStore((s) => s.setLegMode);
   const setLegMinutes = usePlaceStore((s) => s.setLegMinutes);
+  const noTransit = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.noTransit);
+  const savedWalkLimit = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.walkLimit);
+  const setNoTransit = usePlaceStore((s) => s.setNoTransit);
+  const setWalkLimit = usePlaceStore((s) => s.setWalkLimit);
+  const walkLimit = savedWalkLimit ?? prefs?.walkLimit ?? WALK_LIMIT_MIN;
   const [status, setStatus] = useState<FetchStatusType>(routingNotConfigured ? 'not-configured' : 'idle');
   const transitLines = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.transitLines);
   const startDate = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip?.startDate);
@@ -155,7 +160,6 @@ export function ItineraryView(props: ItineraryViewProps) {
   const fillTransit = async (day: number, legs: [Place, Place][], signal?: AbortSignal) => {
     setLoadingDay(day);
     setTransitNotice(null);
-    let noRoute = 0;
     const { failed, stopped } = await fetchEachLeg(
       legs,
       ([from, to]) => requestTransit(from, to, sampleDeparture(startDate, day, from.lng), signal),
@@ -164,21 +168,16 @@ export function ItineraryView(props: ItineraryViewProps) {
         if (result.status === 'ok') {
           setTransitMinutes(folderId, key, result.minutes, { from: from.id, lines: result.lines });
         } else {
-          // 대중교통이 없어도 가까우면 걸어간다
-          const walk = shortWalkMinutes(from, to);
-          if (walk === null) noRoute += 1;
-          else setTransitMinutes(folderId, key, walk, { from: from.id, lines: [] });
+          // 도보로 갈지 택시를 권할지는 걷는 기준에 따라 화면에서 정한다
+          setNoTransit(folderId, key);
         }
         // 답을 받은 구간은 자동으로 다시 묻지 않는다 (직접 지운 값이 되살아나지 않게)
         autoAsked.add(`${folderId}:${key}`);
       },
     );
-    const text = failed
-      ? '대중교통 시간을 일부 불러오지 못해 어림한 시간을 보여 드려요. 다음에 열면 다시 불러와요.'
-      : noRoute
-        ? `${noRoute}구간은 대중교통 경로가 없어 어림한 시간이에요.`
-        : null;
-    if (text) setTransitNotice({ day, text });
+    if (failed) {
+      setTransitNotice({ day, text: '대중교통 시간을 일부 불러오지 못해 어림한 시간을 보여 드려요. 다음에 열면 다시 불러와요.' });
+    }
     setLoadingDay(null);
     return !stopped;
   };
@@ -218,15 +217,27 @@ export function ItineraryView(props: ItineraryViewProps) {
       day.placeIds.flatMap((id) => byId.get(id) ?? []),
       dayEnds(day, itinerary.lodging),
     );
-  /** 그 구간에 고른 이동 수단. 따로 정하지 않았으면 여행 기본값 */
-  const modeOf = (from: Place, to: Place) => legModes?.[transitKey(from.id, to.id)] ?? mode;
+  /** 따로 고르지 않았을 때의 이동 수단. 대중교통이 없는 구간은 도보나 택시가 된다 */
+  const autoModeOf = (dayIndex: number, stops: Stop[], from: Place, to: Place) => {
+    const at = stops.findIndex((s) => s.place.id === from.id);
+    const adjacent = stops[at + 1]?.place.id === to.id;
+    return plannedMode(from, to, mode, {
+      noTransit: noTransit?.[transitKey(from.id, to.id)],
+      walkRoute: adjacent ? itinerary.travel?.walking?.[dayIndex]?.[at] : undefined,
+      limit: walkLimit,
+    });
+  };
+  const modeOf = (dayIndex: number, stops: Stop[], from: Place, to: Place) =>
+    legModes?.[transitKey(from.id, to.id)] ?? autoModeOf(dayIndex, stops, from, to);
   // 일정에 실제로 쓰이는 도보·차량. 그 수단의 도로 시간을 받는다
   const usedModes = new Set(
-    itinerary.days.flatMap((day) => {
+    itinerary.days.flatMap((day, dayIndex) => {
       const stops = stopsOf(day);
-      return stops.slice(1).map((s, i) => modeOf(stops[i].place, s.place));
+      return stops.slice(1).map((s, i) => modeOf(dayIndex, stops, stops[i].place, s.place));
     }),
   );
+  // 대중교통을 조회해야 하는 구간이 있는지. 모두 도보·택시로 정해졌어도 출처는 남긴다
+  const usesTransit = usedModes.has('transit') || mode === 'transit';
   const routedModes = (['walking', 'driving'] as const).filter((m) => usedModes.has(m));
   /** 아직 이동 시간이나 도로 경로를 받지 않은 수단 */
   const missingModes = routedModes.filter(
@@ -272,19 +283,19 @@ export function ItineraryView(props: ItineraryViewProps) {
 
   useEffect(
     function fillTransitAutomatically() {
-      if (!usedModes.has('transit') || !canEdit || !itinerary.createdAt) return;
+      if (!canEdit || !itinerary.createdAt) return;
       const controller = new AbortController();
       const run = async () => {
-        const saved = usePlaceStore.getState().folders.find((f) => f.id === folderId)?.transitMinutes;
+        const current = usePlaceStore.getState().folders.find((f) => f.id === folderId);
         for (const day of itinerary.days) {
           const points = stopsOf(day).map((s) => s.place);
           const legs = points
             .slice(1)
             .map((to, i): [Place, Place] => [points[i], to])
             .filter(([from, to]) => {
-              if (modeOf(from, to) !== 'transit') return false;
               const key = transitKey(from.id, to.id);
-              return saved?.[key] === undefined && !autoAsked.has(`${folderId}:${key}`);
+              if ((current?.legModes?.[key] ?? mode) !== 'transit' || current?.noTransit?.[key]) return false;
+              return current?.transitMinutes?.[key] === undefined && !autoAsked.has(`${folderId}:${key}`);
             });
           if (legs.length && !(await fillTransit(day.day, legs, controller.signal))) return;
         }
@@ -299,7 +310,7 @@ export function ItineraryView(props: ItineraryViewProps) {
     [mode, JSON.stringify(legModes), canEdit, itinerary.createdAt, folderId],
   );
 
-  const message = usedModes.has('transit')
+  const message = usesTransit
     ? `대중교통 시간은 여행 날짜와 같은 요일의 오전 10시 시간표 기준 참고값이에요.${editing ? ' 구간마다 수단과 시간을 바꿀 수 있어요.' : ''}`
     : (STATUS_MESSAGES[status] ?? (editing ? '구간마다 수단과 시간을 바꿀 수 있어요.' : null));
 
@@ -357,6 +368,19 @@ export function ItineraryView(props: ItineraryViewProps) {
               ))}
             </div>
           )}
+          {editing && mode === 'transit' && (
+            <label className={styles.walkLimit}>
+              대중교통이 없으면
+              <select value={walkLimit} onChange={(e) => setWalkLimit(folderId, Number(e.target.value))}>
+                {[10, 20, 30].map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {minutes}분
+                  </option>
+                ))}
+              </select>
+              까지 걷고, 넘으면 택시
+            </label>
+          )}
           {message && <p className={styles.modeMessage}>{message}</p>}
         </div>
       )}
@@ -409,7 +433,7 @@ export function ItineraryView(props: ItineraryViewProps) {
 
           // 두 장소 사이의 이동 시간. 받아 온 도로 시간은 일정 순서의 이웃한 구간에만 있다
           const timeOf = (from: Place, to: Place) => {
-            const selected = modeOf(from, to);
+            const selected = modeOf(dayIndex, stops, from, to);
             const key = transitKey(from.id, to.id);
             const at = stops.findIndex((s) => s.place.id === from.id);
             const adjacent = stops[at + 1]?.place.id === to.id;
@@ -417,20 +441,36 @@ export function ItineraryView(props: ItineraryViewProps) {
               selected !== 'transit' && adjacent ? itinerary.travel?.[selected]?.[dayIndex]?.[at] : undefined;
             const effective = legMode(selected, from, to);
             const saved = effective === 'transit' ? transitMinutes?.[key] : legMinutes?.[`${effective}:${key}`];
-            return { ...legTime(from, to, selected, { saved, route }), route };
+            return { ...legTime(from, to, selected, { saved, route, limit: walkLimit }), route };
           };
           const stopTimes = stops.slice(1).map((s, i) => timeOf(stops[i].place, s.place));
           const emptyLegs = stops
               .slice(1)
               .map((s, i): [Place, Place] => [stops[i].place, s.place])
-              .filter(([from, to]) => modeOf(from, to) === 'transit' && transitMinutes?.[transitKey(from.id, to.id)] === undefined);
+              .filter(
+                ([from, to]) =>
+                  modeOf(dayIndex, stops, from, to) === 'transit' &&
+                  transitMinutes?.[transitKey(from.id, to.id)] === undefined,
+              );
           const rough = stopTimes.some((t) => t.source === 'walk' || t.source === 'estimate');
           const totalMinutes = stopTimes.reduce((sum, t) => sum + t.minutes, 0);
           // 구간마다 수단이 다르면 '이동'으로 묶어 부른다
-          const dayModes = new Set(stops.slice(1).map((s, i) => modeOf(stops[i].place, s.place)));
-          const [onlyMode] = dayModes;
+          const names = new Set(
+            stops.slice(1).map((s, i) => {
+              const from = stops[i].place;
+              const selected = modeOf(dayIndex, stops, from, s.place);
+              const key = transitKey(from.id, s.place.id);
+              const taxi = mode === 'transit' && !legModes?.[key] && noTransit?.[key] && selected === 'driving';
+              return taxi ? '택시' : MODE_LABEL[selected];
+            }),
+          );
+          const [onlyName] = names;
           const dayModeLabel =
-            dayModes.size > 1 ? '이동' : hasDrivingLeg && onlyMode === 'walking' ? '도보·차량' : MODE_LABEL[onlyMode ?? mode];
+            names.size > 1
+              ? '이동'
+              : hasDrivingLeg && onlyName === MODE_LABEL.walking
+                ? '도보·차량'
+                : (onlyName ?? MODE_LABEL[mode]);
           const timeLabel = stopTimes.length
             ? `${dayModeLabel} ${rough ? '약 ' : ''}${formatDuration(totalMinutes * 60)}`
             : `직선 ${formatKm(day.totalKm)}`;
@@ -522,7 +562,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                   대중교통 시간을 불러오는 중이에요…
                 </p>
               )}
-              {transitNotice?.day === day.day && usedModes.has('transit') && (
+              {transitNotice?.day === day.day && usesTransit && (
                 <p className={styles.crowded} role="status">
                   {transitNotice.text}
                 </p>
@@ -538,8 +578,12 @@ export function ItineraryView(props: ItineraryViewProps) {
                   );
                   const next = stops[i + 1]?.place;
                   const time = stopTimes[i];
-                  const nextMode = next ? legMode(modeOf(place, next), place, next) : mode;
                   const legKey = next ? transitKey(place.id, next.id) : '';
+                  const autoMode = next ? autoModeOf(dayIndex, stops, place, next) : mode;
+                  const nextMode = next ? legMode(modeOf(dayIndex, stops, place, next), place, next) : mode;
+                  // 대중교통이 없어 대신 정해 준 구간
+                  const fallback = mode === 'transit' && !legModes?.[legKey] && Boolean(noTransit?.[legKey]);
+                  const taxi = fallback && nextMode === 'driving';
                   const legUrl = next ? buildDirectionsUrl([place, next], nextMode) : null;
                   const isAnchor = stop.order === null;
                   const done = isAnchor ? undefined : visits?.[place.id]?.done;
@@ -633,7 +677,8 @@ export function ItineraryView(props: ItineraryViewProps) {
                       {next && (
                         <div className={styles.leg}>
                           <span>
-                            {MODE_LABEL[time.mode]} {time.source === 'walk' || time.source === 'estimate' ? '약 ' : ''}
+                            {fallback && '대중교통 없음 · '}
+                            {taxi ? '택시 추천' : MODE_LABEL[time.mode]} {time.source === 'walk' || time.source === 'estimate' ? '약 ' : ''}
                             {formatDuration(time.minutes * 60)}
                             {time.mode !== 'transit' &&
                               (time.route
@@ -649,7 +694,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                                 onChange={(e) => {
                                   const value = e.target.value as TravelModeType;
                                   // 여행 기본값과 같으면 따로 두지 않고 기본값을 따라가게 한다
-                                  setLegMode(folderId, legKey, value === legMode(mode, place, next) ? null : value);
+                                  setLegMode(folderId, legKey, value === autoMode ? null : value);
                                 }}
                               >
                                 {MODE_OPTIONS.filter(
@@ -657,7 +702,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                                   (o) => o.value !== 'walking' || !(isAirport(place) || isAirport(next)),
                                 ).map((o) => (
                                   <option key={o.value} value={o.value}>
-                                    {o.label}
+                                    {o.value === 'driving' && autoMode === 'driving' && noTransit?.[legKey] ? '택시' : o.label}
                                   </option>
                                 ))}
                               </select>
@@ -773,7 +818,7 @@ export function ItineraryView(props: ItineraryViewProps) {
       <p className={styles.note}>
         길찾기 링크를 누르면 출발지·도착지가 채워진 채로 구글 지도(앱이 있으면 앱)가 열려요.
         {routedModes.some((m) => itinerary.travel?.[m]) && ' 이동 시간 © openrouteservice.org · OpenStreetMap'}
-        {usedModes.has('transit') && (
+        {usesTransit && (
           <>
             {' 대중교통 데이터 '}
             <a href="https://transitous.org/sources/" target="_blank" rel="noopener noreferrer">

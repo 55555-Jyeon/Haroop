@@ -31,13 +31,13 @@ export const estimateMinutes = (from: Place, to: Place, mode: TravelModeType) =>
   return Math.max(1, Math.round((km / speed) * 60 + extra));
 };
 
-/** 대중교통이 없을 때 걸어간다고 보는 상한(분) */
+/** 대중교통이 없을 때 걸어간다고 보는 기본 상한(분). 여행마다 바꿀 수 있다 */
 export const WALK_LIMIT_MIN = 20;
 
 /** 걸어서 상한 안에 닿으면 그 시간(분), 아니면 null */
-export function shortWalkMinutes(from: Place, to: Place): number | null {
+export function shortWalkMinutes(from: Place, to: Place, limit = WALK_LIMIT_MIN): number | null {
   const minutes = estimateMinutes(from, to, 'walking');
-  return minutes < WALK_LIMIT_MIN ? minutes : null;
+  return minutes <= limit ? minutes : null;
 }
 
 /** 하루의 순서. 장소 또는 아직 식당이 없는 끼니 */

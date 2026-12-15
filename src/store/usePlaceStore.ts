@@ -55,6 +55,9 @@ interface PlaceStore {
   ) => void;
   /** 구간의 이동 수단을 따로 정한다. null이면 여행 기본값을 따른다 */
   setLegMode: (folderId: string, key: string, mode: TravelModeType | null) => void;
+  /** 대중교통이 없다고 확인한 구간을 기억한다 */
+  setNoTransit: (folderId: string, key: string) => void;
+  setWalkLimit: (folderId: string, minutes: number) => void;
   /** 직접 넣은 도보·차량 시간 저장. null이면 지운다 */
   setLegMinutes: (folderId: string, key: string, minutes: number | null) => void;
   /** 방금 뺀 곳 (빈자리 채우기 안내용, 저장하지 않음) */
@@ -300,8 +303,10 @@ export const usePlaceStore = create<PlaceStore>()(
           folders: editFolder(state, folderId, (folder) => {
             const { [key]: _old, ...rest } = folder.transitMinutes ?? {};
             const { [key]: _oldRoute, ...lines } = folder.transitLines ?? {};
+            const { [key]: _none, ...noTransit } = folder.noTransit ?? {};
             return {
               ...folder,
+              ...(minutes !== null && folder.noTransit ? { noTransit } : {}),
               transitMinutes: minutes === null ? rest : { ...rest, [key]: minutes },
               transitLines: minutes !== null && route ? { ...lines, [key]: route } : lines,
             };
@@ -314,6 +319,19 @@ export const usePlaceStore = create<PlaceStore>()(
             const { [key]: _old, ...rest } = folder.legModes ?? {};
             return { ...folder, legModes: mode === null ? rest : { ...rest, [key]: mode } };
           }),
+        })),
+
+      setNoTransit: (folderId, key) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => ({
+            ...folder,
+            noTransit: { ...folder.noTransit, [key]: true },
+          })),
+        })),
+
+      setWalkLimit: (folderId, walkLimit) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => ({ ...folder, walkLimit })),
         })),
 
       setLegMinutes: (folderId, key, minutes) =>

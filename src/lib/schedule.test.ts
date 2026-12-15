@@ -51,7 +51,12 @@ describe('buildSchedule', () => {
 });
 
 describe('shortWalkMinutes', () => {
-  it('20분 미만이면 걷는 시간, 아니면 null', () => {
+  it('기준을 정하면 그 시간까지 걷는다', () => {
+    expect(shortWalkMinutes(at('a'), at('b', { lat: 0.009 }), 10)).toBeNull();
+    expect(shortWalkMinutes(at('a'), at('b', { lat: 0.009 }), 17)).toBe(17);
+  });
+
+  it('기본 20분까지면 걷는 시간, 아니면 null', () => {
     expect(shortWalkMinutes(at('a'), at('b', { lat: 0.009 }))).toBe(17);
     expect(shortWalkMinutes(at('a'), at('b', { lat: 0.02 }))).toBeNull();
   });

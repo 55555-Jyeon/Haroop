@@ -99,6 +99,8 @@ export interface TripPrefs {
   food?: 'hotspot' | 'easy';
   /** little이면 걷는 걸 줄인다 */
   walk?: 'much' | 'little';
+  /** 대중교통이 없을 때 걸을 수 있는 시간(분). 넘으면 택시를 권한다 */
+  walkLimit?: number;
 }
 
 /** 여행 중에 기록하는 값. 시각은 0시부터의 분 */
@@ -134,6 +136,10 @@ export interface Folder {
   legModes?: Record<string, 'walking' | 'transit' | 'driving'>;
   /** 직접 넣은 도보·차량 시간(분). 키는 `이동수단:transitKey` */
   legMinutes?: Record<string, number>;
+  /** 대중교통이 없다고 확인한 구간. 키는 transitKey(장소, 장소) */
+  noTransit?: Record<string, boolean>;
+  /** 여행 중에 바꾼 도보 기준(분). 없으면 취향을 따른다 */
+  walkLimit?: number;
   /** AI가 함께 준 예비 후보 */
   spares?: Place[];
   /** 뺀 곳. 다시 추천하지 않는다 */

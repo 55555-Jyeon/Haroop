@@ -24,10 +24,8 @@ describe('pickRoute', () => {
     expect(pickRoute(data)).toEqual({ minutes: 7, lines: [] });
   });
 
-  it('대중교통이 없으면 20분 미만일 때만 도보를 준다', () => {
-    const direct = (duration: number) => ({ itineraries: [], direct: [{ duration, legs: [walk(duration)] }] });
-    expect(pickRoute(direct(19 * 60))).toEqual({ minutes: 19, lines: [] });
-    expect(pickRoute(direct(20 * 60))).toBeNull();
+  it('대중교통이 없으면 가까워도 null (걸을지 택시를 탈지는 화면에서 정한다)', () => {
+    expect(pickRoute({ itineraries: [], direct: [{ duration: 300, legs: [walk(300)] }] })).toBeNull();
   });
 
   it('경로가 없으면 null', () => {
