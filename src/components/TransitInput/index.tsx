@@ -11,7 +11,7 @@ interface TransitInputProps {
   onChange: (minutes: number | null) => void;
 }
 
-/** 구간 하나의 대중교통 시간 입력. 칸을 벗어나거나 Enter를 누르면 저장한다 */
+/** 구간 하나의 이동 시간 입력. 칸을 벗어나거나 Enter를 누르면 저장한다 */
 export function TransitInput({ minutes, label, onChange }: TransitInputProps) {
   const saved = minutes === undefined ? '' : formatDuration(minutes * 60);
   const [draft, setDraft] = useState<string | null>(null);

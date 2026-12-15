@@ -31,4 +31,9 @@ describe('legTime', () => {
     const airport = { ...place('airport-NRT', 35.77, 140.39), category: '공항' };
     expect(legTime(airport, far[0], 'walking').mode).toBe('driving');
   });
+
+  it('직접 넣은 시간은 도보·차량에서도 도로 경로보다 먼저 쓴다', () => {
+    const route = { durationSec: 600, distanceM: 3000 };
+    expect(legTime(...far, 'walking', { saved: 25, route })).toEqual({ mode: 'walking', minutes: 25, source: 'saved' });
+  });
 });

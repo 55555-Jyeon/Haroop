@@ -245,3 +245,37 @@ describe('setTransitMinutes의 노선', () => {
     expect(folder().transitLines).toEqual({});
   });
 });
+
+describe('구간별 이동 수단과 직접 넣은 시간', () => {
+  const reset = () =>
+    usePlaceStore.setState({
+      folders: [{ id: 'f', name: '도쿄', country: '일본', places: [], itinerary: null }],
+      readOnlyIds: [],
+    });
+  const folder = () => usePlaceStore.getState().folders[0];
+
+  it('구간의 이동 수단을 따로 정하고, null이면 여행 기본값을 따른다', () => {
+    reset();
+    usePlaceStore.getState().setLegMode('f', 'a>b', 'walking');
+    expect(folder().legModes).toEqual({ 'a>b': 'walking' });
+
+    usePlaceStore.getState().setLegMode('f', 'a>b', null);
+    expect(folder().legModes).toEqual({});
+  });
+
+  it('도보·차량 시간은 이동 수단별로 저장한다', () => {
+    reset();
+    usePlaceStore.getState().setLegMinutes('f', 'walking:a>b', 12);
+    usePlaceStore.getState().setLegMinutes('f', 'driving:a>b', 5);
+    usePlaceStore.getState().setLegMinutes('f', 'walking:a>b', null);
+    expect(folder().legMinutes).toEqual({ 'driving:a>b': 5 });
+  });
+
+  it('보기만 할 수 있는 여행은 바꾸지 않는다', () => {
+    reset();
+    usePlaceStore.setState({ readOnlyIds: ['f'] });
+    usePlaceStore.getState().setLegMode('f', 'a>b', 'walking');
+    expect(folder().legModes).toBeUndefined();
+    usePlaceStore.setState({ readOnlyIds: [] });
+  });
+});

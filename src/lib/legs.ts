@@ -6,7 +6,7 @@ import { estimateMinutes, shortWalkMinutes } from './schedule';
 export interface LegTimeType {
   mode: TravelModeType;
   minutes: number;
-  /** saved: 받아 왔거나 직접 넣은 대중교통 시간, route: 도로 경로, walk: 가까워 걷는 시간, estimate: 직선 거리 어림 */
+  /** saved: 받아 온 대중교통 시간이나 직접 넣은 시간, route: 도로 경로, walk: 가까워 걷는 시간, estimate: 직선 거리 어림 */
   source: 'saved' | 'route' | 'walk' | 'estimate';
 }
 
@@ -18,8 +18,8 @@ export function legTime(
   { saved, route }: { saved?: number; route?: TravelLeg } = {},
 ): LegTimeType {
   const mode = legMode(selected, from, to);
+  if (saved !== undefined) return { mode, minutes: saved, source: 'saved' };
   if (mode === 'transit') {
-    if (saved !== undefined) return { mode, minutes: saved, source: 'saved' };
     const walk = shortWalkMinutes(from, to);
     if (walk !== null) return { mode: 'walking', minutes: walk, source: 'walk' };
   } else if (route) {

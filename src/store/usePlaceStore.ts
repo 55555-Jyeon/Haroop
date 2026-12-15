@@ -53,6 +53,10 @@ interface PlaceStore {
     minutes: number | null,
     route?: { from: string; lines: string[] },
   ) => void;
+  /** 구간의 이동 수단을 따로 정한다. null이면 여행 기본값을 따른다 */
+  setLegMode: (folderId: string, key: string, mode: TravelModeType | null) => void;
+  /** 직접 넣은 도보·차량 시간 저장. null이면 지운다 */
+  setLegMinutes: (folderId: string, key: string, minutes: number | null) => void;
   /** 방금 뺀 곳 (빈자리 채우기 안내용, 저장하지 않음) */
   lastRemoved: { folderId: string; category: string } | null;
   /** 숙소 지정·해제. 저장된 장소 중 같은 곳이면 장소 목록에서 뺀다 */
@@ -301,6 +305,22 @@ export const usePlaceStore = create<PlaceStore>()(
               transitMinutes: minutes === null ? rest : { ...rest, [key]: minutes },
               transitLines: minutes !== null && route ? { ...lines, [key]: route } : lines,
             };
+          }),
+        })),
+
+      setLegMode: (folderId, key, mode) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => {
+            const { [key]: _old, ...rest } = folder.legModes ?? {};
+            return { ...folder, legModes: mode === null ? rest : { ...rest, [key]: mode } };
+          }),
+        })),
+
+      setLegMinutes: (folderId, key, minutes) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => {
+            const { [key]: _old, ...rest } = folder.legMinutes ?? {};
+            return { ...folder, legMinutes: minutes === null ? rest : { ...rest, [key]: minutes } };
           }),
         })),
 

@@ -593,3 +593,13 @@
     height: 18px;
   }
 }
+
+.legMode {
+  min-height: 32px;
+  padding: 0 0.4rem;
+  font: inherit;
+  color: $text-main;
+  background: $card-bg;
+  border: 1px solid $border-strong;
+  border-radius: $radius-sm;
+}

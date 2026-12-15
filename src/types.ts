@@ -130,6 +130,10 @@ export interface Folder {
   transitMinutes?: Record<string, number>;
   /** 자동으로 불러온 구간의 노선. from은 조회할 때의 출발 장소 id */
   transitLines?: Record<string, { from: string; lines: string[] }>;
+  /** 여행 기본값과 다른 이동 수단을 고른 구간. 키는 transitKey(장소, 장소) */
+  legModes?: Record<string, 'walking' | 'transit' | 'driving'>;
+  /** 직접 넣은 도보·차량 시간(분). 키는 `이동수단:transitKey` */
+  legMinutes?: Record<string, number>;
   /** AI가 함께 준 예비 후보 */
   spares?: Place[];
   /** 뺀 곳. 다시 추천하지 않는다 */
