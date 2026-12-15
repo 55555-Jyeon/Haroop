@@ -8,25 +8,6 @@
   margin: 0 auto;
 }
 
-.slogan {
-  padding: 0.5rem 0 0;
-  font-family: $font-display;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.5;
-  text-align: center;
-
-  br {
-    display: none;
-  }
-
-  @include mobile {
-    br {
-      display: inline;
-    }
-  }
-}
-
 .search {
   background: $card-bg;
   border-radius: $radius;

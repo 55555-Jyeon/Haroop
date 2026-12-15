@@ -34,12 +34,6 @@ export function HomePage() {
 
   return (
     <div className={styles.home}>
-      {/* 로고는 상단바에 있어 여기는 슬로건만 둔다. 좁은 화면에서만 두 줄로 나눈다 */}
-      <p className={styles.slogan}>
-        일정은 하루프에게 맡기고 <br />
-        훌쩍 떠나요
-      </p>
-
       <section className={styles.search}>
         <h1>어디로 떠나세요?</h1>
         <p className={styles.lead}>가는 곳과 날짜를 넣으면 저장한 장소를 동선별로 묶어 드려요.</p>
