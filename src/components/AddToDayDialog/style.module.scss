@@ -105,6 +105,24 @@
   font-size: 0.85rem;
 }
 
+.warning {
+  font-size: 0.75rem;
+  color: $warning;
+}
+
+.nearby {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  border: 1px solid $primary;
+  border-radius: $radius-sm;
+  font-weight: 600;
+  color: $primary;
+}
+
 .message {
   font-size: 0.75rem;
   color: $text-sub;

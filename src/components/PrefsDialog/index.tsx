@@ -9,6 +9,7 @@ import {
   Footprints,
   Luggage,
   MapPin,
+  ShieldAlert,
   Soup,
   Users,
   Wand2,
@@ -27,6 +28,7 @@ const QUESTION_ICONS: Record<string, LucideIcon> = {
   pace: MapPin,
   interests: Camera,
   food: Soup,
+  avoid: ShieldAlert,
   walk: Footprints,
   companion: Users,
 };
@@ -73,7 +75,30 @@ function Quiz({ initial, onDone }: PrefsDialogProps) {
       <Illust icon={question ? QUESTION_ICONS[question.id] : Luggage} size={72} className={styles.icon} />
       <Dialog.Title className={styles.title}>{question?.title ?? '이 취향으로 짜 드릴까요?'}</Dialog.Title>
 
-      {question ? (
+      {question?.choices ? (
+        <div className={styles.chips} role="group" aria-label={question.title}>
+          {question.choices.map((name) => {
+            const on = prefs.avoid?.includes(name) ?? false;
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={on}
+                className={clsx(styles.chip, { [styles.picked]: on })}
+                onClick={() =>
+                  setPrefs({
+                    ...prefs,
+                    avoid: on ? prefs.avoid?.filter((v) => v !== name) : [...(prefs.avoid ?? []), name],
+                  })
+                }
+              >
+                {name}
+              </button>
+            );
+          })}
+          <p className={styles.description}>없으면 그대로 다음을 눌러 주세요. 식당은 음식 종류로만 걸러 드려요.</p>
+        </div>
+      ) : question ? (
         <div className={styles.options}>
           {question.options.map((option) => (
             <button
@@ -103,8 +128,12 @@ function Quiz({ initial, onDone }: PrefsDialogProps) {
           </button>
         )}
         {question ? (
-          <button type="button" className={styles.secondary} onClick={() => setStep(step + 1)}>
-            건너뛰기
+          <button
+            type="button"
+            className={question.choices ? styles.primary : styles.secondary}
+            onClick={() => setStep(step + 1)}
+          >
+            {question.choices ? '다음' : '건너뛰기'}
           </button>
         ) : (
           <>

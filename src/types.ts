@@ -101,6 +101,8 @@ export interface TripPrefs {
   walk?: 'much' | 'little';
   /** 대중교통이 없을 때 걸을 수 있는 시간(분). 넘으면 택시를 권한다 */
   walkLimit?: number;
+  /** 못 먹는 음식·알레르기 (ALLERGENS 중에서 고른 이름) */
+  avoid?: string[];
 }
 
 /** 여행 중에 기록하는 값. 시각은 0시부터의 분 */

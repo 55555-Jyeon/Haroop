@@ -66,6 +66,7 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
           ...(prefs.companion ? { companion: prefs.companion } : {}),
           ...(prefs.food ? { food: prefs.food } : {}),
           ...(prefs.walk ? { walk: prefs.walk } : {}),
+          ...(prefs.avoid?.length ? { avoid: prefs.avoid } : {}),
           spareCount: SPARE_COUNT,
           pinned: kept.map((p) => p.name),
           excluded: excluded.map((p) => p.name),

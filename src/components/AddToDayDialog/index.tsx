@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import clsx from 'clsx';
-import { Plus, Search, X } from 'lucide-react';
+import { LocateFixed, Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { searchPlaces } from '../../lib/placeSearch';
+import { getCurrentPosition, requestNearbyRestaurants, toRestaurantPlace } from '../../lib/restaurantApi';
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { dayName } from '../../lib/dayLabel';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -16,19 +17,35 @@ interface AddToDayDialogProps {
   day: number;
   /** 끼니 자리에서 열었으면 그 끼니 */
   meal?: MealType;
+  /** 있으면 넣는 대신 이 장소를 바꾼다 */
+  swapId?: string;
   onClose: () => void;
 }
 
 type SearchStatusType = 'idle' | 'loading' | 'done' | 'error';
+type NearbyStatusType = 'idle' | 'locating' | 'loading' | 'done' | 'denied' | 'unavailable' | 'not-configured' | 'rate-limited' | 'error';
+
+const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
+  locating: '내 위치를 확인하고 있어요.',
+  loading: '근처 식당을 찾고 있어요.',
+  denied: '위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요.',
+  unavailable: '내 위치를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.',
+  'not-configured': '근처 식당 추천은 아직 준비 중이에요. (서버에 구글 장소 키가 필요해요)',
+  'rate-limited': '요청이 많아요. 잠시 후 다시 시도해 주세요.',
+  error: '근처 식당을 불러오지 못했어요.',
+};
 
 /** 그날 일정에 넣을 장소나 식당 고르기: 담아 둔 곳 또는 새로 검색 */
-export function AddToDayDialog({ folderId, day, meal: initialMeal, onClose }: AddToDayDialogProps) {
+export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClose }: AddToDayDialogProps) {
   const folder = usePlaceStore((s) => s.folders.find((f) => f.id === folderId));
   const addPlaceToDay = usePlaceStore((s) => s.addPlaceToDay);
+  const swapPlace = usePlaceStore((s) => s.swapPlace);
   const [meal, setMeal] = useState(initialMeal);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>([]);
   const [status, setStatus] = useState<SearchStatusType>('idle');
+  const [nearbyStatus, setNearbyStatus] = useState<NearbyStatusType>('idle');
+  const [nearby, setNearby] = useState<Place[]>([]);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(function abortSearchOnUnmount() {
@@ -59,15 +76,43 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, onClose }: Ad
   };
 
   const add = (place: Place) => {
-    addPlaceToDay(folderId, place, day, meal);
+    if (swapId) swapPlace(folderId, swapId, place, day);
+    else addPlaceToDay(folderId, place, day, meal);
     onClose();
+  };
+
+  const avoid = folder.prefs?.avoid ?? [];
+
+  const findNearby = async () => {
+    if (!meal) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setNearby([]);
+    setNearbyStatus('locating');
+    const position = await getCurrentPosition();
+    if (controller.signal.aborted) return;
+    if (position.status !== 'ok') return setNearbyStatus(position.status);
+    setNearbyStatus('loading');
+    try {
+      const result = await requestNearbyRestaurants(position.lat, position.lng, meal, avoid, controller.signal);
+      if (result.status !== 'ok') return setNearbyStatus(result.status);
+      setNearby(result.restaurants.map((r) => toRestaurantPlace(r, meal)));
+      setNearbyStatus('done');
+    } catch {
+      // 닫히거나 다른 요청으로 바뀌어 중단된 경우
+    }
   };
 
   const row = (place: Place) => (
     <li key={place.id} className={styles.row}>
       <div className={styles.info}>
         <PlaceLinks place={place} city={city} className={styles.name} />
-        <span>{[place.category, place.address ?? place.localName].filter(Boolean).join(' · ')}</span>
+        <span>
+          {(place.note ? [place.note, place.category] : [place.category, place.address ?? place.localName])
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
       </div>
       <button type="button" aria-label={`${place.name} 넣기`} disabled={folder.lodging?.id === place.id} onClick={() => add(place)}>
         <Plus size={15} /> 넣기
@@ -81,7 +126,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, onClose }: Ad
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.dialog} aria-describedby={undefined}>
           <div className={styles.head}>
-            <Dialog.Title className={styles.title}>{dayName(day)}에 추가</Dialog.Title>
+            <Dialog.Title className={styles.title}>{swapId ? `${dayName(day)} 식당 바꾸기` : `${dayName(day)}에 추가`}</Dialog.Title>
             <Dialog.Close className={styles.close} aria-label="닫기">
               <X size={18} />
             </Dialog.Close>
@@ -95,12 +140,44 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, onClose }: Ad
                 role="radio"
                 aria-checked={meal === kind}
                 className={clsx({ [styles.active]: meal === kind })}
-                onClick={() => setMeal(kind)}
+                onClick={() => {
+                  setMeal(kind);
+                  setNearbyStatus('idle');
+                  setNearby([]);
+                }}
               >
                 {kind ? SLOT_LABELS[kind] : '장소'}
               </button>
             ))}
           </div>
+
+          {meal && (
+            <>
+              <button
+                type="button"
+                className={styles.nearby}
+                disabled={nearbyStatus === 'locating' || nearbyStatus === 'loading'}
+                onClick={findNearby}
+              >
+                <LocateFixed size={15} /> 내 위치 근처 {SLOT_LABELS[meal]} 식당 추천
+              </button>
+              {NEARBY_MESSAGES[nearbyStatus] && <p className={styles.message}>{NEARBY_MESSAGES[nearbyStatus]}</p>}
+              {nearbyStatus === 'done' && nearby.length === 0 && (
+                <p className={styles.message}>근처에 조건에 맞는 식당이 없어요. 검색으로 찾아 보세요.</p>
+              )}
+              {nearby.length > 0 && (
+                <>
+                  <ul className={styles.list}>{nearby.map(row)}</ul>
+                  <p className={styles.message}>별점·리뷰는 Google 지도 기준이에요(별점 4.0↑, 리뷰 50개↑).</p>
+                  {avoid.length > 0 && (
+                    <p className={styles.warning}>
+                      못 먹는 음식({avoid.join('·')})은 음식 종류로만 걸렀어요. 알레르기는 식당에 꼭 직접 확인하세요.
+                    </p>
+                  )}
+                </>
+              )}
+            </>
+          )}
 
           <form className={styles.form} onSubmit={handleSearch}>
             <input

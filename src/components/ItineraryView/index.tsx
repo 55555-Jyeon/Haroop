@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { dayColor } from '../../lib/mapLayers';
-import { BedDouble, Check, ExternalLink, Lightbulb, ListChecks, Pencil, Plane, Plus, SlidersHorizontal, Utensils, X } from 'lucide-react';
+import { BedDouble, Check, ExternalLink, Lightbulb, ListChecks, MapPin, Pencil, Plane, Plus, SlidersHorizontal, Utensils, X } from 'lucide-react';
 import { isAirport, legMode, requestDayTravel } from '../../lib/airportLegs';
 import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
@@ -116,7 +116,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
-  const [adding, setAdding] = useState<{ day: number; meal?: MealType } | null>(null);
+  const [adding, setAdding] = useState<{ day: number; meal?: MealType; swapId?: string } | null>(null);
   const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
   const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
   const visits = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.visits);
@@ -645,6 +645,15 @@ export function ItineraryView(props: ItineraryViewProps) {
                             }
                           />
                         )}
+                        {editing && !isAnchor && isMeal(place.slot) && (
+                          <button
+                            type="button"
+                            className={styles.addToDay}
+                            onClick={() => setAdding({ day: day.day, meal: place.slot as MealType, swapId: place.id })}
+                          >
+                            <MapPin size={13} /> 내 위치 근처에서 바꾸기
+                          </button>
+                        )}
                         {checking && !isAnchor && (
                           <span className={styles.checkRow} role="group" aria-label={`${place.name} 방문 여부`}>
                             {(['visited', 'skipped'] as const).map((value) => (
@@ -831,7 +840,12 @@ export function ItineraryView(props: ItineraryViewProps) {
         )}
       </p>
       {adding && editing && (
-        <AddToDayDialog folderId={folderId} day={adding.day} meal={adding.meal} onClose={() => setAdding(null)} />
+        <AddToDayDialog
+          folderId={folderId}
+          day={adding.day}
+          meal={adding.meal}
+          swapId={adding.swapId}
+          onClose={() => setAdding(null)} />
       )}
     </div>
   );

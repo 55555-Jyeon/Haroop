@@ -77,6 +77,25 @@
   gap: 0.5rem;
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .description {
+    flex-basis: 100%;
+  }
+}
+
+.chip {
+  @include reset-button;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid $border;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
 .option {
   @include reset-button;
   display: flex;

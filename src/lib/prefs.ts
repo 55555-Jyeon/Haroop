@@ -2,9 +2,26 @@ import type { TripPrefs } from '../types';
 
 export const DEFAULT_PREFS: TripPrefs = { breakfast: false, pace: 'normal', perDay: 3, interests: [] };
 
+/** 못 먹는 음식 고르기 목록. api/restaurants.ts가 같은 이름으로 식당 종류를 거른다 */
+export const ALLERGENS = [
+  '갑각류',
+  '조개류',
+  '생선',
+  '땅콩',
+  '견과류',
+  '계란',
+  '우유·유제품',
+  '밀(글루텐)',
+  '대두',
+  '돼지고기',
+  '소고기',
+] as const;
+
 export interface QuestionType {
   id: string;
   title: string;
+  /** 있으면 여러 개를 고르는 질문. 고른 이름이 prefs.avoid에 담긴다 */
+  choices?: readonly string[];
   options: { label: string; hint?: string; patch: Partial<TripPrefs> }[];
   /** 지금 답이 이 선택지인지 */
   picked: (prefs: TripPrefs, patch: Partial<TripPrefs>) => boolean;
@@ -64,6 +81,13 @@ export const QUESTIONS: QuestionType[] = [
       { label: '동선에 있는 곳에서 편하게', hint: '이동과 대기를 줄여요', patch: { food: 'easy' } },
     ],
     picked: same,
+  },
+  {
+    id: 'avoid',
+    title: '못 먹는 음식이 있나요?',
+    choices: ALLERGENS,
+    options: [],
+    picked: () => false,
   },
   {
     id: 'walk',

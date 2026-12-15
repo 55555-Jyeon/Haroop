@@ -36,6 +36,8 @@ export interface DraftRequest {
   companion?: string;
   food?: 'hotspot' | 'easy';
   walk?: 'much' | 'little';
+  /** 못 먹는 음식·알레르기 */
+  avoid?: string[];
   spareCount: number;
   pinned: string[];
   excluded: string[];
