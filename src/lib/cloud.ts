@@ -13,7 +13,7 @@ export type HolderType = Omit<LockType, 'at'>;
 /** 함께 짜는 여행. 누가 쓸 수 있는지는 firestore.rules가 지킨다 */
 export interface ShareCloudType {
   /** 내가 참여한 여행 전체가 바뀔 때마다 알려 준다 */
-  watch: (uid: string, listener: (docs: SharedDocType[]) => void, onError: () => void) => () => void;
+  watch: (uid: string, listener: (docs: SharedDocType[]) => void, onError: (error?: unknown) => void) => () => void;
   create: (id: string, data: string, owner: { uid: string; name: string }) => Promise<void>;
   join: (id: string, me: { uid: string; name: string }) => Promise<void>;
   leave: (id: string, uid: string) => Promise<void>;

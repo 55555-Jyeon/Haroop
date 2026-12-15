@@ -167,3 +167,26 @@ describe('share', () => {
     expect(fromShared('a', json, undefined)?.itinerary?.travel).toBeUndefined();
   });
 });
+
+describe('공유 실패 원인', () => {
+  it('저장하지 못하면 오류 코드를 함께 알려 준다', async () => {
+    vi.mocked(fake.cloud.create).mockRejectedValue(Object.assign(new Error('no'), { code: 'permission-denied' }));
+    await store().share('own');
+    expect(store().message).toContain('(permission-denied)');
+  });
+
+  it('목록을 받지 못한 원인도 알려 준다', async () => {
+    store().connect(
+      {
+        ...fake.cloud,
+        watch: (_uid, _next, onError) => {
+          onError(Object.assign(new Error('no'), { code: 'permission-denied' }));
+          return () => {};
+        },
+      },
+      me,
+    );
+    await store().share('own');
+    expect(store().message).toContain('(permission-denied)');
+  });
+});

@@ -17,6 +17,8 @@ interface ShareStore {
   /** 참여한 여행 목록을 받았거나, 받지 못하는 것이 확실해졌는지 */
   loaded: boolean;
   failed: boolean;
+  /** 목록을 못 받은 원인 */
+  failedCode: string;
   trips: Record<string, ShareMetaType>;
   /** 이 탭에서 수정 중인 여행 */
   editingId: string | null;
@@ -75,6 +77,12 @@ function applyFolders(sharedIds: string[], incoming: Folder[], editingId: string
     folders: [...kept, ...incoming.filter((f) => !present.has(f.id))],
   });
 }
+
+/** 원인을 알 수 있게 안내 끝에 붙이는 오류 코드. 예: ' (permission-denied)' */
+const codeOf = (error: unknown) => {
+  const code = (error as { code?: string } | undefined)?.code;
+  return code ? ` (${code})` : '';
+};
 
 export const useShareStore = create<ShareStore>()((set, get) => {
   const holder = (): HolderType => ({ uid: get().me!.uid, name: get().me!.name, session: SESSION });
@@ -197,6 +205,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
     me: null,
     loaded: false,
     failed: false,
+    failedCode: '',
     trips: {},
     editingId: null,
     starting: false,
@@ -207,9 +216,9 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       get().disconnect();
       cloud = next;
       set({ me: { uid: user.uid, name: user.name || user.email.split('@')[0] } });
-      stopWatch = next.watch(user.uid, onDocs, () => {
+      stopWatch = next.watch(user.uid, onDocs, (error) => {
         lock();
-        set({ loaded: true, failed: true });
+        set({ loaded: true, failed: true, failedCode: codeOf(error) });
       });
     },
 
@@ -226,18 +235,18 @@ export const useShareStore = create<ShareStore>()((set, get) => {
     },
 
     share: async (folderId) => {
-      const { me, failed } = get();
+      const { me, failed, failedCode } = get();
       const folder = findFolder(folderId);
       if (!cloud || !me || !folder || failed) {
-        set({ message: '지금은 공유할 수 없어요. 잠시 후 새로고침해 주세요.' });
+        set({ message: `지금은 공유할 수 없어요. 잠시 후 새로고침해 주세요.${failedCode}` });
         return null;
       }
       const id = crypto.randomUUID();
       const moved = { ...folder, id };
       try {
         await cloud.create(id, serialize(moved), me);
-      } catch {
-        set({ message: '공유하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' });
+      } catch (error) {
+        set({ message: `공유하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.${codeOf(error)}` });
         return null;
       }
       remote[id] = serialize(moved);
