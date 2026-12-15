@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import clsx from 'clsx';
 import { LocateFixed, Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
+import { mealAnchor } from '../../lib/meals';
 import { searchPlaces } from '../../lib/placeSearch';
 import { getCurrentPosition, requestNearbyRestaurants, toRestaurantPlace } from '../../lib/restaurantApi';
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
@@ -27,6 +28,8 @@ type NearbyStatusType = 'idle' | 'locating' | 'loading' | 'done' | 'denied' | 'u
 
 /** 근처 식당을 찾는 기준 위치: 지금 내 위치 또는 일정 속 장소 id */
 const MY_LOCATION = 'gps';
+/** 그 끼니가 들어갈 자리의 앞뒤 장소 한가운데 */
+const AROUND_MEAL = 'around';
 
 const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
   locating: '내 위치를 확인하고 있어요.',
@@ -49,7 +52,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
   const [status, setStatus] = useState<SearchStatusType>('idle');
   const [nearbyStatus, setNearbyStatus] = useState<NearbyStatusType>('idle');
   const [nearby, setNearby] = useState<Place[]>([]);
-  const [origin, setOrigin] = useState(MY_LOCATION);
+  const [origin, setOrigin] = useState(AROUND_MEAL);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(function abortSearchOnUnmount() {
@@ -92,7 +95,12 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
     .map((id) => byId.get(id))
     .filter((p): p is Place => Boolean(p) && p?.id !== swapId);
   const anchors = [...dayStops, ...(folder.lodging ? [folder.lodging] : [])];
-  const anchor = anchors.find((p) => p.id === origin);
+  const dayPlan = folder.itinerary?.days.find((d) => d.day === day);
+  const around = meal ? mealAnchor(dayStops, meal, dayPlan?.start, dayPlan?.end) : null;
+  // 앞뒤 장소를 알 수 없으면 내 위치로 돌아간다
+  const source = origin === AROUND_MEAL && !around ? MY_LOCATION : origin;
+  const anchor = anchors.find((p) => p.id === source);
+  const target = source === AROUND_MEAL ? around : anchor ?? null;
 
   const findNearby = async () => {
     if (!meal) return;
@@ -100,8 +108,8 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
     const controller = new AbortController();
     abortRef.current = controller;
     setNearby([]);
-    setNearbyStatus(anchor ? 'loading' : 'locating');
-    const position = anchor ? ({ status: 'ok', lat: anchor.lat, lng: anchor.lng } as const) : await getCurrentPosition();
+    setNearbyStatus(target ? 'loading' : 'locating');
+    const position = target ? ({ status: 'ok', lat: target.lat, lng: target.lng } as const) : await getCurrentPosition();
     if (controller.signal.aborted) return;
     if (position.status !== 'ok') return setNearbyStatus(position.status);
     setNearbyStatus('loading');
@@ -167,13 +175,14 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
               <select
                 className={styles.origin}
                 aria-label="식당을 찾을 기준 위치"
-                value={anchor ? origin : MY_LOCATION}
+                value={source}
                 onChange={(e) => {
                   setOrigin(e.target.value);
                   setNearbyStatus('idle');
                   setNearby([]);
                 }}
               >
+                {around && <option value={AROUND_MEAL}>{SLOT_LABELS[meal]} 자리 근처 (앞뒤 장소 중간)</option>}
                 <option value={MY_LOCATION}>내 위치 근처</option>
                 {anchors.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -187,7 +196,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
                 disabled={nearbyStatus === 'locating' || nearbyStatus === 'loading'}
                 onClick={findNearby}
               >
-                <LocateFixed size={15} /> {anchor ? '선택한 곳' : '내 위치'} 근처 {SLOT_LABELS[meal]} 식당 추천
+                <LocateFixed size={15} /> {target ? '선택한 곳' : '내 위치'} 근처 {SLOT_LABELS[meal]} 식당 추천
               </button>
               {NEARBY_MESSAGES[nearbyStatus] && <p className={styles.message}>{NEARBY_MESSAGES[nearbyStatus]}</p>}
               {nearbyStatus === 'done' && nearby.length === 0 && (

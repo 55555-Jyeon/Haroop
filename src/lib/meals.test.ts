@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Place, TripInfo } from '../types';
-import { insertIndex, mealGaps, mealsFor } from './meals';
+import { insertIndex, mealAnchor, mealGaps, mealsFor } from './meals';
 import type { SlotType } from './slots';
 import { DEFAULT_PREFS } from './prefs';
 import { placeLinks } from './placeLinks';
@@ -18,6 +18,28 @@ describe('mealsFor', () => {
   it('도착·출발 시각상 불가능한 끼니는 뺀다', () => {
     expect(mealsFor({ ...trip, arrivalTime: '15:00' }, 0, undefined)).toEqual(['dinner']);
     expect(mealsFor({ ...trip, departureTime: '18:00' }, 2, undefined)).toEqual(['lunch']);
+  });
+});
+
+describe('mealAnchor', () => {
+  const pos = (id: string, lat: number, lng: number, slot?: SlotType): Place => ({ ...at(id, slot), lat, lng });
+
+  it('끼니 자리 앞뒤 장소의 한가운데를 돌려준다', () => {
+    const route = [pos('a', 0, 0), pos('b', 2, 4), pos('c', 10, 10)];
+    // 장소 3곳이면 점심은 b와 c 사이(c 앞)에 들어간다
+    expect(mealAnchor(route, 'lunch')).toEqual({ lat: 6, lng: 7 });
+  });
+
+  it('앞이나 뒤가 없으면 시작점·끝점을, 그것도 없으면 있는 쪽 장소를 쓴다', () => {
+    const route = [pos('a', 2, 2)];
+    const home = pos('h', 0, 0);
+    expect(mealAnchor(route, 'breakfast', home)).toEqual({ lat: 1, lng: 1 });
+    expect(mealAnchor(route, 'dinner', undefined, home)).toEqual({ lat: 1, lng: 1 });
+    expect(mealAnchor(route, 'dinner')).toEqual({ lat: 2, lng: 2 });
+  });
+
+  it('기준으로 삼을 곳이 하나도 없으면 null', () => {
+    expect(mealAnchor([], 'lunch')).toBeNull();
   });
 });
 
