@@ -30,7 +30,8 @@ const AVOID_TYPES: Record<string, string[]> = {
 const RADIUS_M = 1500;
 const MIN_RATING = 4.0;
 const MIN_REVIEWS = 50;
-const MAX_RESULTS = 8;
+/** 구글이 한 번에 주는 최대치. 보여 줄 8곳은 화면이 정렬 방식에 따라 고른다 */
+const MAX_RESULTS = 20;
 /** 리뷰가 적은 곳의 별점을 덜 믿기 위한 기준값(리뷰 50개짜리 평균 3.5점이 있다고 치고 섞는다) */
 const PRIOR_COUNT = 50;
 const PRIOR_RATING = 3.5;
@@ -73,7 +74,7 @@ function distanceM(a: Point, b: Point): number {
 const score = (rating: number, reviews: number) =>
   (rating * reviews + PRIOR_RATING * PRIOR_COUNT) / (reviews + PRIOR_COUNT);
 
-/** Places 응답에서 별점·리뷰 수 기준을 넘는 곳만 골라 점수순으로 최대 8곳 */
+/** Places 응답에서 별점·리뷰 수 기준을 넘는 곳만 골라 점수순으로 */
 export function pickRestaurants(data: any, from: Point, avoid: string[] = []): NearbyRestaurant[] {
   const places: unknown[] = Array.isArray(data?.places) ? data.places : [];
   const blocked = new Set(avoid.flatMap((name) => AVOID_TYPES[name] ?? []));

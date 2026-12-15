@@ -40,9 +40,9 @@ describe('pickRestaurants', () => {
     expect(pickRestaurants({ places }, at, ['땅콩']).map((p) => p.id)).toEqual(['s', 'r', 'c']);
   });
 
-  it('형식이 틀린 항목은 건너뛰고, 최대 8곳만 돌려 준다', () => {
-    const many = Array.from({ length: 12 }, (_, i) => raw(`r${i}`, 4.5, 200 + i));
-    expect(pickRestaurants({ places: [{ id: 'x' }, null, ...many] }, at)).toHaveLength(8);
+  it('형식이 틀린 항목은 건너뛰고, 최대 20곳만 돌려 준다', () => {
+    const many = Array.from({ length: 25 }, (_, i) => raw(`r${i}`, 4.5, 200 + i));
+    expect(pickRestaurants({ places: [{ id: 'x' }, null, ...many] }, at)).toHaveLength(20);
     expect(pickRestaurants({}, at)).toEqual([]);
   });
 });

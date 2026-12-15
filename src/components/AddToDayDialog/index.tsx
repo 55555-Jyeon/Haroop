@@ -5,7 +5,15 @@ import { LocateFixed, Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { mealAnchor } from '../../lib/meals';
 import { searchPlaces } from '../../lib/placeSearch';
-import { getCurrentPosition, requestNearbyRestaurants, toRestaurantPlace } from '../../lib/restaurantApi';
+import {
+  getCurrentPosition,
+  requestNearbyRestaurants,
+  SORT_LABELS,
+  sortRestaurants,
+  toRestaurantPlace,
+  type NearbyRestaurantType,
+  type NearbySortType,
+} from '../../lib/restaurantApi';
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { dayName } from '../../lib/dayLabel';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -31,6 +39,9 @@ const MY_LOCATION = 'gps';
 /** 그 끼니가 들어갈 자리의 앞뒤 장소 한가운데 */
 const AROUND_MEAL = 'around';
 
+/** 정렬한 뒤 보여 줄 식당 수 */
+const NEARBY_SHOWN = 8;
+
 const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
   locating: '내 위치를 확인하고 있어요.',
   loading: '근처 식당을 찾고 있어요.',
@@ -51,7 +62,8 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
   const [results, setResults] = useState<Place[]>([]);
   const [status, setStatus] = useState<SearchStatusType>('idle');
   const [nearbyStatus, setNearbyStatus] = useState<NearbyStatusType>('idle');
-  const [nearby, setNearby] = useState<Place[]>([]);
+  const [nearby, setNearby] = useState<NearbyRestaurantType[]>([]);
+  const [sort, setSort] = useState<NearbySortType>('balanced');
   const [origin, setOrigin] = useState(AROUND_MEAL);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -116,12 +128,14 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
     try {
       const result = await requestNearbyRestaurants(position.lat, position.lng, meal, avoid, controller.signal);
       if (result.status !== 'ok') return setNearbyStatus(result.status);
-      setNearby(result.restaurants.map((r) => toRestaurantPlace(r, meal)));
+      setNearby(result.restaurants);
       setNearbyStatus('done');
     } catch {
       // 닫히거나 다른 요청으로 바뀌어 중단된 경우
     }
   };
+
+  const nearbyPlaces = meal ? sortRestaurants(nearby, sort).slice(0, NEARBY_SHOWN).map((r) => toRestaurantPlace(r, meal)) : [];
 
   const row = (place: Place) => (
     <li key={place.id} className={styles.row}>
@@ -199,12 +213,26 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
                 <LocateFixed size={15} /> {target ? '선택한 곳' : '내 위치'} 근처 {SLOT_LABELS[meal]} 식당 추천
               </button>
               {NEARBY_MESSAGES[nearbyStatus] && <p className={styles.message}>{NEARBY_MESSAGES[nearbyStatus]}</p>}
-              {nearbyStatus === 'done' && nearby.length === 0 && (
+              {nearbyStatus === 'done' && nearbyPlaces.length === 0 && (
                 <p className={styles.message}>근처에 조건에 맞는 식당이 없어요. 검색으로 찾아 보세요.</p>
               )}
-              {nearby.length > 0 && (
+              {nearbyPlaces.length > 0 && (
                 <>
-                  <ul className={styles.list}>{nearby.map(row)}</ul>
+                  <div className={styles.sorts} role="radiogroup" aria-label="정렬">
+                    {(Object.keys(SORT_LABELS) as NearbySortType[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="radio"
+                        aria-checked={sort === mode}
+                        className={clsx({ [styles.active]: sort === mode })}
+                        onClick={() => setSort(mode)}
+                      >
+                        {SORT_LABELS[mode]}
+                      </button>
+                    ))}
+                  </div>
+                  <ul className={styles.list}>{nearbyPlaces.map(row)}</ul>
                   <p className={styles.message}>별점·리뷰는 Google 지도 기준이에요(별점 4.0↑, 리뷰 50개↑).</p>
                   {avoid.length > 0 && (
                     <p className={styles.warning}>
