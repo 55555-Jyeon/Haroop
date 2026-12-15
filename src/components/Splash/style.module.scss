@@ -1,0 +1,45 @@
+@use '../../styles/tokens' as *;
+
+.splash {
+  @include reset-button;
+  position: fixed;
+  inset: 0;
+  // 지도(Leaflet)보다 위에 둔다
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  background: var(--bg);
+  animation: leave 0.3s ease-in 1.9s forwards;
+}
+
+.mark {
+  width: 132px;
+  height: 132px;
+  color: $primary;
+}
+
+.name {
+  font-family: $font-display;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: $text-main;
+  animation: appear 0.35s ease-out 1.25s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

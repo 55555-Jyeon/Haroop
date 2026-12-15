@@ -13,6 +13,7 @@ import { useShareStore } from './store/useShareStore';
 import styles from './App.module.scss';
 import { Logo } from './components/Logo';
 import { ThemeToggle } from './components/ThemeToggle';
+import { Splash } from './components/Splash';
 
 export default function App() {
   const route = useRoute();
@@ -52,6 +53,7 @@ export default function App() {
   return (
     // 계획 화면은 창 높이를 꽉 채우고 안에서 스크롤한다
     <div className={clsx({ [styles.fill]: isPlan })}>
+      <Splash />
       <header className={styles.bar}>
         <a className={styles.logo} href={HOME_HASH}>
           <Logo />

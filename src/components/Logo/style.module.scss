@@ -26,3 +26,39 @@
   height: 26px;
   color: $primary;
 }
+
+// 스플래시: 고리를 그리는 마스크 선
+.draw {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 60;
+  stroke-dasharray: 100 100;
+  animation: draw 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+}
+
+// 스플래시: 비행기가 왼쪽에서 미끄러지며 드러난다
+.fly {
+  animation: fly 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.8s both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fly {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-50px);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateX(0);
+  }
+}
