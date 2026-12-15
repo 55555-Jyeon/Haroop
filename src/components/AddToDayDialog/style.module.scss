@@ -110,6 +110,11 @@
   color: $warning;
 }
 
+.origin {
+  min-height: 44px;
+  width: 100%;
+}
+
 .nearby {
   @include reset-button;
   display: inline-flex;

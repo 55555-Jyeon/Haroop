@@ -25,6 +25,9 @@ interface AddToDayDialogProps {
 type SearchStatusType = 'idle' | 'loading' | 'done' | 'error';
 type NearbyStatusType = 'idle' | 'locating' | 'loading' | 'done' | 'denied' | 'unavailable' | 'not-configured' | 'rate-limited' | 'error';
 
+/** 근처 식당을 찾는 기준 위치: 지금 내 위치 또는 일정 속 장소 id */
+const MY_LOCATION = 'gps';
+
 const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
   locating: '내 위치를 확인하고 있어요.',
   loading: '근처 식당을 찾고 있어요.',
@@ -46,6 +49,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
   const [status, setStatus] = useState<SearchStatusType>('idle');
   const [nearbyStatus, setNearbyStatus] = useState<NearbyStatusType>('idle');
   const [nearby, setNearby] = useState<Place[]>([]);
+  const [origin, setOrigin] = useState(MY_LOCATION);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(function abortSearchOnUnmount() {
@@ -82,6 +86,13 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
   };
 
   const avoid = folder.prefs?.avoid ?? [];
+  // 그날 일정의 장소(방문 순서)와 숙소를 기준 위치로 고를 수 있다
+  const byId = new Map(folder.places.map((p) => [p.id, p]));
+  const dayStops = (folder.itinerary?.days.find((d) => d.day === day)?.placeIds ?? [])
+    .map((id) => byId.get(id))
+    .filter((p): p is Place => Boolean(p) && p?.id !== swapId);
+  const anchors = [...dayStops, ...(folder.lodging ? [folder.lodging] : [])];
+  const anchor = anchors.find((p) => p.id === origin);
 
   const findNearby = async () => {
     if (!meal) return;
@@ -89,8 +100,8 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
     const controller = new AbortController();
     abortRef.current = controller;
     setNearby([]);
-    setNearbyStatus('locating');
-    const position = await getCurrentPosition();
+    setNearbyStatus(anchor ? 'loading' : 'locating');
+    const position = anchor ? ({ status: 'ok', lat: anchor.lat, lng: anchor.lng } as const) : await getCurrentPosition();
     if (controller.signal.aborted) return;
     if (position.status !== 'ok') return setNearbyStatus(position.status);
     setNearbyStatus('loading');
@@ -153,13 +164,30 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
 
           {meal && (
             <>
+              <select
+                className={styles.origin}
+                aria-label="식당을 찾을 기준 위치"
+                value={anchor ? origin : MY_LOCATION}
+                onChange={(e) => {
+                  setOrigin(e.target.value);
+                  setNearbyStatus('idle');
+                  setNearby([]);
+                }}
+              >
+                <option value={MY_LOCATION}>내 위치 근처</option>
+                {anchors.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id === folder.lodging?.id ? `숙소(${p.name})` : p.name} 근처
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 className={styles.nearby}
                 disabled={nearbyStatus === 'locating' || nearbyStatus === 'loading'}
                 onClick={findNearby}
               >
-                <LocateFixed size={15} /> 내 위치 근처 {SLOT_LABELS[meal]} 식당 추천
+                <LocateFixed size={15} /> {anchor ? '선택한 곳' : '내 위치'} 근처 {SLOT_LABELS[meal]} 식당 추천
               </button>
               {NEARBY_MESSAGES[nearbyStatus] && <p className={styles.message}>{NEARBY_MESSAGES[nearbyStatus]}</p>}
               {nearbyStatus === 'done' && nearby.length === 0 && (
