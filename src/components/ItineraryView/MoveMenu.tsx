@@ -1,5 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ArrowDown, ArrowUp, CalendarDays, MoveVertical } from 'lucide-react';
+import { dayName } from '../../lib/dayLabel';
 import styles from './style.module.scss';
 
 interface MoveMenuProps {
@@ -39,7 +40,7 @@ export function MoveMenu({ placeId, name, day, index, count, days, onMove }: Mov
             .filter((other) => other !== day)
             .map((other) => (
               <Menu.Item key={other} className={styles.menuItem} onSelect={() => onMove(other, Infinity)}>
-                <CalendarDays size={14} /> Day {other}로
+                <CalendarDays size={14} /> {dayName(other)}로
               </Menu.Item>
             ))}
         </Menu.Content>

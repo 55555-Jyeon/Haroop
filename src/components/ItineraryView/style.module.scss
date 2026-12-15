@@ -60,6 +60,14 @@
   color: var(--day-color, #{$primary});
 }
 
+.dayDate {
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: $text-sub;
+  white-space: nowrap;
+}
+
 .theme {
   margin-left: 0.5rem;
   font-weight: 600;

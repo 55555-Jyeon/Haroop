@@ -5,6 +5,7 @@ import { Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { searchPlaces } from '../../lib/placeSearch';
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
+import { dayName } from '../../lib/dayLabel';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Place } from '../../types';
 import { PlaceLinks } from '../PlaceLinks';
@@ -80,7 +81,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, onClose }: Ad
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.dialog} aria-describedby={undefined}>
           <div className={styles.head}>
-            <Dialog.Title className={styles.title}>Day {day}에 추가</Dialog.Title>
+            <Dialog.Title className={styles.title}>{dayName(day)}에 추가</Dialog.Title>
             <Dialog.Close className={styles.close} aria-label="닫기">
               <X size={18} />
             </Dialog.Close>

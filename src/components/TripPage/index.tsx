@@ -69,7 +69,7 @@ export function TripPage({ id }: { id: string }) {
         <div className={styles.plan}>
           {days.length > 1 && (
             <div className={styles.dayTabs}>
-              <DayTabs days={days} value={focusDay} label="볼 일자" onChange={setFocusDay} />
+              <DayTabs days={days} value={focusDay} label="볼 일자" startDate={folder.trip?.startDate} onChange={setFocusDay} />
             </div>
           )}
           <Planner folder={folder} focusDay={focusDay} />

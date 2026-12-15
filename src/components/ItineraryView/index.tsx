@@ -40,6 +40,7 @@ import { PlaceActions } from '../PlaceActions';
 import { PlaceLinks } from '../PlaceLinks';
 import { TransitInput } from '../TransitInput';
 import { StopTime } from '../StopTime';
+import { dayDate, dayName } from '../../lib/dayLabel';
 import { MoveMenu } from './MoveMenu';
 import { DroppableDay, SortableStop } from './Sortable';
 import styles from './style.module.scss';
@@ -399,10 +400,10 @@ export function ItineraryView(props: ItineraryViewProps) {
           announcements: {
             onDragStart: ({ active }) => `${nameOf(active.id)}을(를) 잡았어요.`,
             onDragOver: ({ active, over }) =>
-              over?.data.current ? `${nameOf(active.id)}이(가) Day ${over.data.current.day} 위에 있어요.` : undefined,
+              over?.data.current ? `${nameOf(active.id)}이(가) ${dayName(over.data.current.day)} 위에 있어요.` : undefined,
             onDragEnd: ({ active, over }) =>
               over?.data.current
-                ? `${nameOf(active.id)}을(를) Day ${over.data.current.day}에 놓았어요.`
+                ? `${nameOf(active.id)}을(를) ${dayName(over.data.current.day)}에 놓았어요.`
                 : `${nameOf(active.id)}을(를) 원래 자리에 두었어요.`,
             onDragCancel: ({ active }) => `${nameOf(active.id)} 옮기기를 취소했어요.`,
           },
@@ -513,7 +514,8 @@ export function ItineraryView(props: ItineraryViewProps) {
             >
               <div className={styles.dayHead}>
                 <div>
-                  <span className={styles.dayLabel}>Day {day.day}</span>
+                  <span className={styles.dayLabel}>{dayName(day.day)}</span>
+                  {dayDate(startDate, day.day) && <span className={styles.dayDate}>{dayDate(startDate, day.day)}</span>}
                   {day.theme && <span className={styles.theme}>{day.theme}</span>}
                 </div>
                 <span className={styles.total}>

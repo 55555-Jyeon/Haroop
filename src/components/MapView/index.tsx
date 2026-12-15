@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { buildMapLayers, onlyDay, type MapMarker } from '../../lib/mapLayers';
 import { HALF_RATIO } from '../../lib/sheet';
 import { usePlaceStore } from '../../store/usePlaceStore';
+import { dayName } from '../../lib/dayLabel';
 import type { Itinerary, Place } from '../../types';
 import styles from './style.module.scss';
 
@@ -47,7 +48,7 @@ function createPopup(marker: MapMarker): HTMLElement {
       ? '공항'
       : marker.kind === 'lodging'
       ? '숙소'
-      : [marker.day !== null ? `Day ${marker.day} · ${marker.order}번째` : null, marker.category]
+      : [marker.day !== null ? `${dayName(marker.day)} · ${marker.order}번째` : null, marker.category]
           .filter(Boolean)
           .join(' · ');
   root.append(name, meta);
@@ -156,7 +157,7 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
     <>
       <div ref={containerRef} className={styles.map} />
       <p className={styles.note}>
-        {focusDay !== null && `Day ${focusDay} 동선만 보여 줘요. `}
+        {focusDay !== null && `${dayName(focusDay)} 동선만 보여 줘요. `}
         {!itinerary
           ? '일정을 추천받으면 일자별 색과 방문 순서로 표시돼요.'
           : hasRoadLines
