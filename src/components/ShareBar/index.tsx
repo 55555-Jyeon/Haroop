@@ -13,13 +13,25 @@ const SAVING_TEXT = { saving: '저장 중…', saved: '저장됨', error: '저�
 /** 끊긴 잠금이 풀린 것을 화면에 반영하는 간격 */
 const TICK_MS = 10_000;
 
+const inviteLink = (id: string) => `${window.location.origin}${window.location.pathname}${joinHash(id)}`;
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 함께 짜기: 공유, 누가 수정 중인지, 수정 시작·끝 */
 export function ShareBar({ folder }: { folder: Folder }) {
   const status = useAccountStore((s) => s.status);
   const signIn = useAccountStore((s) => s.signIn);
-  const { me, trips, editingId, starting, saving, message, begin, release, dismissMessage } = useShareStore();
+  const { me, trips, editingId, starting, saving, message, invited, invite, begin, release, dismissMessage } =
+    useShareStore();
   const trip = trips[folder.id];
-  const [open, setOpen] = useState(false);
+  const [working, setWorking] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(
@@ -39,6 +51,14 @@ export function ShareBar({ folder }: { folder: Folder }) {
   // 내 다른 기기가 잡은 권한은 이어받을 수 있다
   const blocked = Boolean(other) && other?.uid !== me?.uid;
   const friends = trip ? trip.members.filter((uid) => uid !== me?.uid).map((uid) => trip.names[uid]) : [];
+
+  const handleInvite = async () => {
+    setWorking(true);
+    const id = await invite(folder.id, (tripId) => copyText(inviteLink(tripId)));
+    setWorking(false);
+    // 처음 공유하면 여행 id가 바뀐다
+    if (id && id !== folder.id) window.location.replace(tripHash(id));
+  };
 
   return (
     <>
@@ -62,7 +82,7 @@ export function ShareBar({ folder }: { folder: Folder }) {
                 </>
               )}
             </p>
-            <button type="button" className={styles.button} onClick={() => setOpen(true)}>
+            <button type="button" className={styles.button} onClick={() => void handleInvite()}>
               <Users size={14} /> 공유
             </button>
             {editing ? (
@@ -85,8 +105,13 @@ export function ShareBar({ folder }: { folder: Folder }) {
             <p className={styles.text}>
               <Users size={14} /> 같이 가는 사람과 일정을 함께 짤 수 있어요
             </p>
-            <button type="button" className={styles.button} onClick={() => (me ? setOpen(true) : void signIn())}>
-              {me ? '공유' : '로그인하고 공유'}
+            <button
+              type="button"
+              className={styles.button}
+              disabled={working}
+              onClick={() => void (me ? handleInvite() : signIn())}
+            >
+              {me ? (working ? '만드는 중' : '공유') : '로그인하고 공유'}
             </button>
           </>
         )}
@@ -101,47 +126,26 @@ export function ShareBar({ folder }: { folder: Folder }) {
         </p>
       )}
 
-      <ShareDialog folder={folder} open={open} onOpenChange={setOpen} />
+      {trip && invited?.id === folder.id && <ShareDialog folder={folder} copied={invited.copied} />}
     </>
   );
 }
 
-interface ShareDialogProps {
-  folder: Folder;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-function ShareDialog({ folder, open, onOpenChange }: ShareDialogProps) {
-  const { me, trips, share, stopSharing, remove } = useShareStore();
+/** 공유를 누르면 뜨는 창: 초대 링크와 함께하는 사람 */
+function ShareDialog({ folder, copied }: { folder: Folder; copied: boolean }) {
+  const { me, trips, closeInvite, stopSharing, remove } = useShareStore();
   const trip = trips[folder.id];
-  const [copied, setCopied] = useState(false);
-  const [working, setWorking] = useState(false);
+  const [copiedAgain, setCopiedAgain] = useState(false);
   const isOwner = trip?.ownerUid === me?.uid;
-  const link = `${window.location.origin}${window.location.pathname}${joinHash(folder.id)}`;
+  const link = inviteLink(folder.id);
+  const done = copied || copiedAgain;
 
-  const handleShare = async () => {
-    setWorking(true);
-    const id = await share(folder.id);
-    setWorking(false);
-    onOpenChange(false);
-    // 공유하면 여행 id가 바뀐다
-    if (id) window.location.replace(tripHash(id));
-  };
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const handleCopy = async () => setCopiedAgain(await copyText(link));
 
   const handleStop = async () => {
     if (!window.confirm('공유를 그만할까요? 함께하던 사람에게서는 이 여행이 사라지고, 내 여행으로만 남아요.')) return;
     await stopSharing(folder.id);
-    onOpenChange(false);
+    closeInvite();
   };
 
   const handleLeave = async () => {
@@ -150,7 +154,7 @@ function ShareDialog({ folder, open, onOpenChange }: ShareDialogProps) {
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open onOpenChange={(next) => !next && closeInvite()}>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.dialog}>
@@ -160,43 +164,31 @@ function ShareDialog({ folder, open, onOpenChange }: ShareDialogProps) {
               <X size={18} />
             </Dialog.Close>
           </div>
-          {trip ? (
-            <>
-              <Dialog.Description className={styles.description}>
-                이 링크를 받은 사람은 누구나 로그인해서 참여할 수 있어요. 같이 가는 사람에게만 보내 주세요.
-              </Dialog.Description>
-              <div className={styles.linkRow}>
-                <input readOnly value={link} aria-label="초대 링크" onFocus={(e) => e.target.select()} />
-                <button type="button" className={styles.primary} onClick={() => void handleCopy()}>
-                  {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? '복사됨' : '복사'}
-                </button>
-              </div>
-              <ul className={styles.members}>
-                {trip.members.map((uid) => (
-                  <li key={uid}>
-                    {trip.names[uid]}
-                    <span>
-                      {[uid === trip.ownerUid ? '만든 사람' : null, uid === me?.uid ? '나' : null]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className={styles.danger} onClick={() => void (isOwner ? handleStop() : handleLeave())}>
-                {isOwner ? '공유 그만하기' : '이 여행에서 나가기'}
-              </button>
-            </>
-          ) : (
-            <>
-              <Dialog.Description className={styles.description}>
-                공유를 시작하면 초대 링크가 생겨요. 함께하는 사람은 일정을 보고, 한 번에 한 명씩 수정할 수 있어요.
-              </Dialog.Description>
-              <button type="button" className={styles.primary} disabled={working} onClick={() => void handleShare()}>
-                {working ? '만드는 중' : '공유 시작'}
-              </button>
-            </>
-          )}
+          <Dialog.Description className={styles.description}>
+            {done && '초대 링크를 복사했어요. '}
+            이 링크를 받은 사람은 누구나 로그인해서 참여할 수 있어요. 같이 가는 사람에게만 보내 주세요.
+          </Dialog.Description>
+          <div className={styles.linkRow}>
+            <input readOnly value={link} aria-label="초대 링크" onFocus={(e) => e.target.select()} />
+            <button type="button" className={styles.primary} onClick={() => void handleCopy()}>
+              {done ? <Check size={14} /> : <Copy size={14} />} {done ? '복사됨' : '복사'}
+            </button>
+          </div>
+          <ul className={styles.members}>
+            {trip.members.map((uid) => (
+              <li key={uid}>
+                {trip.names[uid]}
+                <span>
+                  {[uid === trip.ownerUid ? '만든 사람' : null, uid === me?.uid ? '나' : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className={styles.danger} onClick={() => void (isOwner ? handleStop() : handleLeave())}>
+            {isOwner ? '공유 그만하기' : '이 여행에서 나가기'}
+          </button>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

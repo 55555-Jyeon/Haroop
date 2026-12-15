@@ -28,7 +28,12 @@ interface ShareStore {
   connect: (cloud: ShareCloudType, user: UserType) => void;
   disconnect: () => void;
   /** 내 여행을 함께 짜는 여행으로 바꾸고 새 id를 돌려준다. 실패하면 null */
-  share: (folderId: string) => Promise<string | null>;
+  share: (folderId: string, id?: string) => Promise<string | null>;
+  /** 참여자 창을 띄울 여행. copied는 초대 링크를 복사했는지 */
+  invited: { id: string; copied: boolean } | null;
+  /** 공유 전이면 공유하고, 초대 링크를 복사한 뒤 참여자 창을 연다. 여행 id를 돌려준다 */
+  invite: (folderId: string, copy: (id: string) => Promise<boolean>) => Promise<string | null>;
+  closeInvite: () => void;
   join: (id: string) => Promise<boolean>;
   /** 수정 시작 */
   begin: (id: string) => Promise<void>;
@@ -231,17 +236,33 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       wanted = null;
       dropped.clear();
       applyFolders([], [], null);
-      set({ me: null, loaded: false, failed: false, trips: {}, starting: false, message: null });
+      set({ me: null, loaded: false, failed: false, trips: {}, starting: false, message: null, invited: null });
     },
 
-    share: async (folderId) => {
+    invited: null,
+
+    invite: async (folderId, copy) => {
+      const shared = Boolean(get().trips[folderId]);
+      const id = shared ? folderId : crypto.randomUUID();
+      // 휴대폰 브라우저는 누른 직후에만 복사를 허용해서, 저장을 기다리기 전에 시작한다
+      const copying = copy(id);
+      if (!shared && !(await get().share(folderId, id))) return null;
+      set({ invited: { id, copied: false } });
+      void copying.then((copied) => {
+        if (get().invited?.id === id) set({ invited: { id, copied } });
+      });
+      return id;
+    },
+
+    closeInvite: () => set({ invited: null }),
+
+    share: async (folderId, id = crypto.randomUUID()) => {
       const { me, failed, failedCode } = get();
       const folder = findFolder(folderId);
       if (!cloud || !me || !folder || failed) {
         set({ message: `지금은 공유할 수 없어요. 잠시 후 새로고침해 주세요.${failedCode}` });
         return null;
       }
-      const id = crypto.randomUUID();
       const moved = { ...folder, id };
       try {
         await cloud.create(id, serialize(moved), me);

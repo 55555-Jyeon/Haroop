@@ -190,3 +190,40 @@ describe('공유 실패 원인', () => {
     expect(store().message).toContain('(permission-denied)');
   });
 });
+
+describe('공유 버튼 한 번으로 초대하기', () => {
+  it('공유 전이면 저장을 기다리지 않고 링크를 복사한 뒤, 공유하고 참여자 창을 연다', async () => {
+    const order: string[] = [];
+    vi.mocked(fake.cloud.create).mockImplementation(async () => void order.push('create'));
+    const copy = vi.fn(async (_id: string) => (order.push('copy'), true));
+    const id = await store().invite('own', copy);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(order).toEqual(['copy', 'create']);
+    expect(copy).toHaveBeenCalledWith(id);
+    expect(store().trips[id!]?.members).toEqual(['me']);
+    expect(store().invited).toEqual({ id, copied: true });
+  });
+
+  it('이미 공유한 여행은 같은 링크를 복사하고 창만 연다', async () => {
+    const copy = vi.fn(async () => true);
+    expect(await store().invite('s1', copy)).toBe('s1');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(copy).toHaveBeenCalledWith('s1');
+    expect(fake.cloud.create).not.toHaveBeenCalled();
+    expect(store().invited).toEqual({ id: 's1', copied: true });
+  });
+
+  it('공유하지 못하면 창을 열지 않는다', async () => {
+    vi.mocked(fake.cloud.create).mockRejectedValue(new Error('no'));
+    expect(await store().invite('own', async () => true)).toBeNull();
+    expect(store().invited).toBeNull();
+  });
+
+  it('복사하지 못해도 창은 열고, 닫으면 지운다', async () => {
+    await store().invite('s1', async () => false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store().invited).toEqual({ id: 's1', copied: false });
+    store().closeInvite();
+    expect(store().invited).toBeNull();
+  });
+});
