@@ -17,17 +17,11 @@ import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
-import {
-  buildSchedule,
-  estimateMinutes,
-  formatClock,
-  parseClock,
-  shortWalkMinutes,
-  type ScheduleItemType,
-} from '../../lib/schedule';
-import { sumTransit, transitKey } from '../../lib/transit';
+import { buildSchedule, formatClock, parseClock, shortWalkMinutes, type ScheduleItemType } from '../../lib/schedule';
+import { legTime } from '../../lib/legs';
+import { transitKey } from '../../lib/transit';
 import { dayStartMinutes } from '../../lib/trip';
-import { requestTransit, sampleDeparture } from '../../lib/transitApi';
+import { fetchEachLeg, requestTransit, sampleDeparture } from '../../lib/transitApi';
 import clsx from 'clsx';
 import { buildDirectionsUrl, MAX_WAYPOINTS, type TravelModeType } from '../../lib/googleMaps';
 
@@ -56,7 +50,14 @@ interface ItineraryViewProps {
   places: Place[];
   /** 보고 있는 날. null이면 전체 */
   focusDay: number | null;
+  /** 다녀온 곳을 표시하는 중 */
+  checking: boolean;
+  /** 일정을 고치는 중. 아니면 아무것도 바꿀 수 없다 */
+  editing: boolean;
+  onModeChange: (mode: PlanModeType) => void;
 }
+
+export type PlanModeType = 'view' | 'edit' | 'check';
 
 type FetchStatusType = 'idle' | 'loading' | Exclude<TravelTimesResultType['status'], 'ok'>;
 
@@ -107,16 +108,13 @@ const autoAsked = new Set<string>();
 /** 서버에 키가 없으면 같은 화면에서 다시 요청하지 않는다 */
 let routingNotConfigured = false;
 
-export function ItineraryView({ folderId, itinerary, places, focusDay }: ItineraryViewProps) {
+export function ItineraryView(props: ItineraryViewProps) {
+  const { folderId, itinerary, places, focusDay, checking, editing, onModeChange } = props;
   const setTravelTimes = usePlaceStore((s) => s.setTravelTimes);
   const movePlaceInPlan = usePlaceStore((s) => s.movePlaceInPlan);
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
-  const [localMode, setLocalMode] = useState<'view' | 'edit' | 'check'>('view');
-  // 순서를 고치는 모드와 다녀온 곳을 표시하는 모드는 따로다
-  const checking = canEdit && localMode === 'check';
-  const editing = canEdit && !checking && (isShared || localMode === 'edit');
   const [adding, setAdding] = useState<{ day: number; meal?: MealType } | null>(null);
   const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
   const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
@@ -149,35 +147,36 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
   const [loadingDay, setLoadingDay] = useState<number | null>(null);
   const [transitNotice, setTransitNotice] = useState<{ day: number; text: string } | null>(null);
 
-  /** 비어 있는 구간을 하나씩 조회해 채운다. 조회가 막히면 멈춘다 */
+  /** 비어 있는 구간을 조회해 채운다. 못 받은 구간은 어림값이 남고, 다음에 열 때 다시 묻는다 */
   const fillTransit = async (day: number, legs: [Place, Place][], signal?: AbortSignal) => {
     setLoadingDay(day);
     setTransitNotice(null);
     let noRoute = 0;
-    let failure: string | null = null;
-    for (const [from, to] of legs) {
-      const result = await requestTransit(from, to, sampleDeparture(startDate, day, from.lng), signal);
-      if (result.status === 'ok') {
-        setTransitMinutes(folderId, transitKey(from.id, to.id), result.minutes, { from: from.id, lines: result.lines });
-      } else if (result.status === 'no-route') {
-        // 대중교통이 없어도 가까우면 걸어간다
-        const walk = shortWalkMinutes(from, to);
-        if (walk === null) noRoute += 1;
-        else setTransitMinutes(folderId, transitKey(from.id, to.id), walk, { from: from.id, lines: [] });
-      } else {
-        failure =
-          result.status === 'rate-limited'
-            ? '조회가 잠시 몰렸어요. 조금 뒤에 다시 눌러 주세요.'
-            : '대중교통 시간을 불러오지 못했어요. 직접 넣거나 다시 눌러 주세요.';
-        break;
-      }
-      // 답을 받은 구간은 자동으로 다시 묻지 않는다 (직접 지운 값이 되살아나지 않게)
-      autoAsked.add(`${folderId}:${transitKey(from.id, to.id)}`);
-    }
-    const text = failure ?? (noRoute ? `${noRoute}구간은 경로를 찾지 못했어요.` : null);
+    const { failed, stopped } = await fetchEachLeg(
+      legs,
+      ([from, to]) => requestTransit(from, to, sampleDeparture(startDate, day, from.lng), signal),
+      ([from, to], result) => {
+        const key = transitKey(from.id, to.id);
+        if (result.status === 'ok') {
+          setTransitMinutes(folderId, key, result.minutes, { from: from.id, lines: result.lines });
+        } else {
+          // 대중교통이 없어도 가까우면 걸어간다
+          const walk = shortWalkMinutes(from, to);
+          if (walk === null) noRoute += 1;
+          else setTransitMinutes(folderId, key, walk, { from: from.id, lines: [] });
+        }
+        // 답을 받은 구간은 자동으로 다시 묻지 않는다 (직접 지운 값이 되살아나지 않게)
+        autoAsked.add(`${folderId}:${key}`);
+      },
+    );
+    const text = failed
+      ? '대중교통 시간을 일부 불러오지 못해 어림한 시간을 보여 드려요. 다음에 열면 다시 불러와요.'
+      : noRoute
+        ? `${noRoute}구간은 대중교통 경로가 없어 어림한 시간이에요.`
+        : null;
     if (text) setTransitNotice({ day, text });
     setLoadingDay(null);
-    return !failure;
+    return !stopped;
   };
 
   const mealGap = (day: number, meal: MealType, time?: { arrive: number; leave: number }) => (
@@ -191,12 +190,12 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           </em>
         )}
       </span>
-      {canEdit && (
+      {editing && (
         <button type="button" onClick={() => setAdding({ day, meal })}>
           식당 정하기
         </button>
       )}
-      {canEdit && (
+      {editing && (
         <Alternatives
           label="추천 식당"
           places={(spares ?? []).filter((p) => p.slot === meal)}
@@ -287,7 +286,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
 
   const message =
     mode === 'transit'
-      ? '시간은 여행 날짜와 같은 요일의 오전 10시 시간표 기준 참고값이에요. 직접 고칠 수 있어요.'
+      ? `시간은 여행 날짜와 같은 요일의 오전 10시 시간표 기준 참고값이에요.${editing ? ' 직접 고칠 수 있어요.' : ''}`
       : travelDays
         ? null
         : STATUS_MESSAGES[status];
@@ -301,23 +300,24 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           </span>
         )}
         {itinerary.summary && <p className={styles.summary}>{itinerary.summary}</p>}
-        {canEdit && places.length > 0 && (
+        {canEdit && (
           <div className={styles.modeButtons}>
-            <button
-              type="button"
-              className={clsx(styles.editButton, { [styles.editDone]: checking })}
-              onClick={() => setLocalMode(checking ? 'view' : 'check')}
-            >
-              {checking ? <Check size={15} /> : <ListChecks size={15} />} {checking ? '체크 완료' : '방문 체크'}
-            </button>
+            {places.length > 0 && (
+              <button
+                type="button"
+                className={clsx(styles.editButton, { [styles.editDone]: checking })}
+                onClick={() => onModeChange(checking ? 'view' : 'check')}
+              >
+                {checking ? <Check size={15} /> : <ListChecks size={15} />} {checking ? '체크 완료' : '방문 체크'}
+              </button>
+            )}
             {!isShared && (
               <button
                 type="button"
-                className={clsx(styles.editButton, { [styles.editDone]: localMode === 'edit' })}
-                onClick={() => setLocalMode(localMode === 'edit' ? 'view' : 'edit')}
+                className={clsx(styles.editButton, { [styles.editDone]: editing })}
+                onClick={() => onModeChange(editing ? 'view' : 'edit')}
               >
-                {localMode === 'edit' ? <Check size={15} /> : <Pencil size={14} />}{' '}
-                {localMode === 'edit' ? '완료' : '일정 수정'}
+                {editing ? <Check size={15} /> : <Pencil size={14} />} {editing ? '완료' : '일정 수정'}
               </button>
             )}
           </div>
@@ -325,25 +325,29 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
       </div>
 
       {checking && <p className={styles.editHint}>다녀온 곳을 눌러 표시하세요. 안 간 곳은 시간 계산에서 빠져요.</p>}
-      {editing && <p className={styles.editHint}>손잡이를 끌거나 [옮기기]로 순서와 날짜를 바꿀 수 있어요.</p>}
+      {editing && <p className={styles.editHint}>순서·장소·이동 시간을 바꿀 수 있어요. 손잡이를 끌거나 [옮기기]로 옮겨요.</p>}
 
-      <div className={styles.modeRow}>
-        <div className={styles.modeToggle} role="radiogroup" aria-label="이동 수단">
-          {MODE_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={mode === option.value}
-              className={clsx(styles.modeButton, { [styles.modeActive]: mode === option.value })}
-              onClick={() => setMode(option.value)}
-            >
-              {option.label}
-            </button>
-          ))}
+      {(editing || message) && (
+        <div className={styles.modeRow}>
+          {editing && (
+            <div className={styles.modeToggle} role="radiogroup" aria-label="이동 수단">
+              {MODE_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === option.value}
+                  className={clsx(styles.modeButton, { [styles.modeActive]: mode === option.value })}
+                  onClick={() => setMode(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {message && <p className={styles.modeMessage}>{message}</p>}
         </div>
-        {message && <p className={styles.modeMessage}>{message}</p>}
-      </div>
+      )}
 
       <DndContext
         sensors={sensors}
@@ -387,25 +391,21 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
             ...(ends.end ? [day.toLodgingKm ?? 0] : []),
           ];
           const legs = travelDays?.[dayIndex] ?? null;
-          const totalSec = legs?.reduce((sum, leg) => sum + leg.durationSec, 0);
+          const totalSec = mode === 'transit' ? undefined : legs?.reduce((sum, leg) => sum + leg.durationSec, 0);
           // 도보에서 공항 구간은 차량이라, 하루 전체 도보 링크에서는 공항을 뺀다
           const hasDrivingLeg = mode === 'walking' && stops.some((s) => isAirport(s.place));
           const mapStops = stops.map((s) => s.place).filter((p) => !hasDrivingLeg || !isAirport(p));
           const mapUrl = buildDirectionsUrl(mapStops, mode);
 
-          // 아직 값이 없어도 가까운 구간은 도보 시간으로 센다
-          const walks: Record<string, number> = {};
-          stops.slice(1).forEach((s, i) => {
-            const walk = shortWalkMinutes(stops[i].place, s.place);
-            if (walk !== null) walks[transitKey(stops[i].place.id, s.place.id)] = walk;
-          });
-          const transit =
-            mode === 'transit'
-              ? sumTransit(
-                  stops.map((s) => s.place.id),
-                  { ...walks, ...transitMinutes },
-                )
-              : null;
+          // 두 장소 사이의 이동 시간. 받아 온 도로 시간은 일정 순서의 이웃한 구간에만 있다
+          const timeOf = (from: Place, to: Place) => {
+            const at = stops.findIndex((s) => s.place.id === from.id);
+            return legTime(from, to, mode, {
+              saved: transitMinutes?.[transitKey(from.id, to.id)],
+              route: stops[at + 1]?.place.id === to.id ? legs?.[at] : undefined,
+            });
+          };
+          const stopTimes = stops.slice(1).map((s, i) => timeOf(stops[i].place, s.place));
           const emptyLegs =
             mode === 'transit'
               ? stops
@@ -413,11 +413,13 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                   .map((s, i): [Place, Place] => [stops[i].place, s.place])
                   .filter(([from, to]) => transitMinutes?.[transitKey(from.id, to.id)] === undefined)
               : [];
-          const timeLabel = transit?.entered
-            ? `대중교통 ${formatDuration(transit.minutes * 60)}${transit.missing ? ` · ${transit.missing}구간 ?` : ''}`
-            : legs && totalSec !== undefined
-              ? `${hasDrivingLeg ? '도보·차량' : MODE_LABEL[mode]} ${formatDuration(totalSec)}`
-              : `직선 ${formatKm(day.totalKm)}`;
+          const rough = stopTimes.some((t) => t.source === 'walk' || t.source === 'estimate');
+          const totalMinutes = stopTimes.reduce((sum, t) => sum + t.minutes, 0);
+          const timeLabel = stopTimes.length
+            ? `${hasDrivingLeg ? '도보·차량' : MODE_LABEL[mode]} ${rough ? '약 ' : ''}${formatDuration(
+                (totalSec ?? totalMinutes * 60),
+              )}`
+            : `직선 ${formatKm(day.totalKm)}`;
 
           // 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼운다
           const items: ScheduleItemType[] = stops.map((s) => ({
@@ -432,26 +434,12 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
             items.splice(at, 0, { kind: 'gap', key: `gap-${gap.meal}`, meal: gap.meal });
           });
           const dayStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
-          const { times, estimated, unknown } = buildSchedule(items, {
+          const { times, estimated } = buildSchedule(items, {
             start: dayStart,
             visits,
             travel: (from, to) => {
-              const next = legMode(mode, from, to);
-              const entered = next === 'transit' ? transitMinutes?.[transitKey(from.id, to.id)] : undefined;
-              if (entered !== undefined) return { minutes: entered, estimated: false };
-              if (next === 'transit') {
-                const walk = shortWalkMinutes(from, to);
-                // 모르는 구간도 시각은 이어 가야 해서 어림값을 쓰고 ?를 붙인다
-                return walk !== null
-                  ? { minutes: walk, estimated: true }
-                  : { minutes: estimateMinutes(from, to, next), estimated: true, unknown: true };
-              }
-              // 받아 둔 이동 시간은 일정 순서의 이웃한 구간에만 있다
-              const at = stops.findIndex((s) => s.place.id === from.id);
-              const leg = stops[at + 1]?.place.id === to.id ? legs?.[at] : undefined;
-              return leg
-                ? { minutes: Math.max(1, Math.round(leg.durationSec / 60)), estimated: false }
-                : { minutes: estimateMinutes(from, to, next), estimated: true };
+              const { minutes, source } = timeOf(from, to);
+              return { minutes, estimated: source === 'walk' || source === 'estimate' };
             },
           });
           const last = stops[stops.length - 1];
@@ -489,7 +477,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
 
               {sightCount > CROWDED_PLACES && <p className={styles.crowded}>하루에 돌기엔 빡빡해요.</p>}
 
-              {canEdit && (
+              {editing && (
                 <details className={styles.daySettings}>
                   <summary>
                     <SlidersHorizontal size={14} /> 하루 설정
@@ -515,15 +503,10 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                 </details>
               )}
 
-              {canEdit && emptyLegs.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.fetchTransit}
-                  disabled={loadingDay !== null}
-                  onClick={() => fillTransit(day.day, emptyLegs)}
-                >
-                  {loadingDay === day.day ? '불러오는 중…' : `대중교통 시간 불러오기 (${emptyLegs.length}구간)`}
-                </button>
+              {loadingDay === day.day && emptyLegs.length > 0 && (
+                <p className={styles.estimated} role="status">
+                  대중교통 시간을 불러오는 중이에요…
+                </p>
               )}
               {mode === 'transit' && transitNotice?.day === day.day && (
                 <p className={styles.crowded} role="status">
@@ -583,10 +566,10 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                             name={place.name}
                             time={times[stop.key]}
                             visit={visits?.[place.id]}
-                            onChange={canEdit ? (patch) => setVisit(folderId, place.id, patch) : undefined}
+                            onChange={editing ? (patch) => setVisit(folderId, place.id, patch) : undefined}
                           />
                         )}
-                        {canEdit && !checking && !isAnchor && (
+                        {editing && !isAnchor && (
                           <Alternatives
                             label={isMeal(place.slot) ? `다른 ${SLOT_LABELS[place.slot]} 식당` : `다른 ${place.category}`}
                             places={alternativesFor(spares, place)}
@@ -635,24 +618,19 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                       {next && (
                         <div className={styles.leg}>
                           <span>
-                            {leg
+                            {leg && mode !== 'transit'
                               ? `${MODE_LABEL[nextMode]} ${formatDuration(leg.durationSec)} · ${formatKm(leg.distanceM / 1000)}`
-                              : mode === 'transit' && transitMinutes?.[transitKey(place.id, next.id)] === undefined
-                                ? walks[transitKey(place.id, next.id)] !== undefined
-                                  ? `도보 약 ${walks[transitKey(place.id, next.id)]}분`
-                                  : '이동 시간 ?'
-                                : `직선 ${formatKm(straightKm[i] ?? 0)}`}
+                              : mode === 'transit'
+                                ? `${MODE_LABEL[stopTimes[i].mode]} ${stopTimes[i].source === 'saved' ? '' : '약 '}${formatDuration(stopTimes[i].minutes * 60)}`
+                                : `${MODE_LABEL[nextMode]} 약 ${formatDuration(stopTimes[i].minutes * 60)} · 직선 ${formatKm(straightKm[i] ?? 0)}`}
                           </span>
-                          {canEdit && mode === 'transit' && (
+                          {editing && mode === 'transit' && (
                             <TransitInput
                               key={transitKey(place.id, next.id)}
                               minutes={transitMinutes?.[transitKey(place.id, next.id)]}
                               label={`${place.name}에서 ${next.name}까지 대중교통 시간`}
                               onChange={(minutes) => setTransitMinutes(folderId, transitKey(place.id, next.id), minutes)}
                             />
-                          )}
-                          {!canEdit && mode === 'transit' && transitMinutes?.[transitKey(place.id, next.id)] !== undefined && (
-                            <span>대중교통 {formatDuration(transitMinutes[transitKey(place.id, next.id)] * 60)}</span>
                           )}
                           {legUrl && (
                             <a
@@ -704,7 +682,6 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                   {isAirport(endPlace) ? '공항' : '숙소'} 도착 예정{' '}
                   <strong>
                     {formatClock(endTime.arrive)}
-                    {unknown && ' ?'}
                   </strong>
                   {late && ' · 비행기 시간(2시간 전)보다 늦어요'}
                 </p>
@@ -714,19 +691,12 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
                   마지막 일정 끝{' '}
                   <strong>
                     {formatClock(Math.max(dayStart, ...Object.values(times).map((t) => t.leave)))}
-                    {unknown && ' ?'}
                   </strong>
                 </p>
               )}
-              {unknown ? (
-                <p className={styles.estimated}>
-                  ? 구간은 가는 방법을 몰라 시각을 직선 거리로 어림했어요. 시간을 알면 직접 넣어 주세요.
-                </p>
-              ) : (
-                estimated && <p className={styles.estimated}>이동 시간 일부는 직선 거리로 어림했어요.</p>
-              )}
+              {estimated && <p className={styles.estimated}>'약'으로 표시한 이동 시간은 직선 거리로 어림했어요.</p>}
 
-              {canEdit && (
+              {editing && (
                 <button type="button" className={styles.addToDay} onClick={() => setAdding({ day: day.day })}>
                   <Plus size={15} /> 일정 추가
                 </button>
@@ -770,7 +740,7 @@ export function ItineraryView({ folderId, itinerary, places, focusDay }: Itinera
           </>
         )}
       </p>
-      {adding && canEdit && (
+      {adding && editing && (
         <AddToDayDialog folderId={folderId} day={adding.day} meal={adding.meal} onClose={() => setAdding(null)} />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { requestTransit, sampleDeparture } from './transitApi';
+import { fetchEachLeg, requestTransit, sampleDeparture, type TransitResultType } from './transitApi';
 
 describe('sampleDeparture', () => {
   const now = new Date('2026-12-10T00:00:00Z'); // 목요일
@@ -47,5 +47,50 @@ describe('requestTransit', () => {
   it('형식이 틀린 응답은 error', async () => {
     respond(200, { minutes: 'x' });
     expect(await requestTransit(from, to, 't')).toEqual({ status: 'error' });
+  });
+});
+
+describe('fetchEachLeg', () => {
+  const ok: TransitResultType = { status: 'ok', minutes: 10, lines: [] };
+  const error: TransitResultType = { status: 'error' };
+  const noPause = () => Promise.resolve();
+
+  /** 구간마다 차례로 돌려줄 답을 정하고, 답을 받은 구간을 모은다 */
+  async function run(answers: Record<string, TransitResultType[]>) {
+    const asked: string[] = [];
+    const answered: string[] = [];
+    const result = await fetchEachLeg(
+      Object.keys(answers),
+      async (leg) => {
+        asked.push(leg);
+        return answers[leg].shift()!;
+      },
+      (leg) => answered.push(leg),
+      noPause,
+    );
+    return { asked, answered, ...result };
+  }
+
+  it('한 번 실패하면 다시 물어본다', async () => {
+    expect(await run({ a: [error, ok] })).toEqual({ asked: ['a', 'a'], answered: ['a'], failed: 0, stopped: false });
+  });
+
+  it('한 구간이 계속 실패해도 다음 구간은 받는다', async () => {
+    expect(await run({ a: [error, error], b: [ok] })).toEqual({ asked: ['a', 'a', 'b'], answered: ['b'], failed: 1, stopped: false });
+  });
+
+  it('경로가 없다는 답도 답이다', async () => {
+    expect(await run({ a: [{ status: 'no-route' }] })).toEqual({ asked: ['a'], answered: ['a'], failed: 0, stopped: false });
+  });
+
+  it('두 구간이 잇달아 실패하면 멈춘다', async () => {
+    const result = await run({ a: [error, error], b: [error, error], c: [ok] });
+    expect(result).toEqual({ asked: ['a', 'a', 'b', 'b'], answered: [], failed: 3, stopped: true });
+  });
+
+  it('요청이 몰렸다는 답이 다시 오면 바로 멈춘다', async () => {
+    const limited: TransitResultType = { status: 'rate-limited' };
+    const result = await run({ a: [limited, limited], b: [ok] });
+    expect(result).toEqual({ asked: ['a', 'a'], answered: [], failed: 2, stopped: true });
   });
 });

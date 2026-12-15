@@ -15,14 +15,3 @@ export function parseMinutes(text: string): number | undefined {
 
 /** 두 장소 사이 구간의 키. 가는 방향과 오는 방향은 같은 값으로 본다 */
 export const transitKey = (a: string, b: string) => [a, b].sort().join('>');
-
-/** 방문 순서대로 놓인 장소들의 구간 중 입력한 시간의 합과 빈 구간 수 */
-export function sumTransit(stopIds: string[], saved: Record<string, number> | undefined) {
-  const legs = stopIds.slice(1).map((id, i) => saved?.[transitKey(stopIds[i], id)]);
-  const entered = legs.filter((m): m is number => m !== undefined);
-  return {
-    minutes: entered.reduce((sum, m) => sum + m, 0),
-    entered: entered.length,
-    missing: legs.length - entered.length,
-  };
-}

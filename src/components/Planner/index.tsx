@@ -9,7 +9,7 @@ import { buildRecommendRequest, requestAiPlan } from '../../lib/recommendApi';
 import { tripDayCount } from '../../lib/trip';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
-import { ItineraryView } from '../ItineraryView';
+import { ItineraryView, type PlanModeType } from '../ItineraryView';
 import { SparePrompt } from '../SparePrompt';
 import styles from './style.module.scss';
 
@@ -36,6 +36,14 @@ export function Planner({ folder, focusDay }: PlannerProps) {
   const setItinerary = usePlaceStore((s) => s.setItinerary);
   const placeCount = folder.places.length;
   const canEdit = useCanEdit(folder.id);
+  // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
+  const isShared = usePlaceStore((s) => s.sharedIds.includes(folder.id));
+  const [planMode, setPlanMode] = useState<PlanModeType>('view');
+  // 순서를 고치는 모드와 다녀온 곳을 표시하는 모드는 따로다
+  const checking = canEdit && planMode === 'check';
+  const editing = canEdit && !checking && (isShared || planMode === 'edit');
+  // 첫 추천은 바로 받고, 이미 있는 일정을 다시 짜는 건 수정 중에만 한다
+  const canRecommend = !folder.itinerary || editing;
 
   const [dayCount, setDayCount] = useState(() => folder.itinerary?.dayCount ?? suggestDays(placeCount));
   const [aiStatus, setAiStatus] = useState<AiStatusType>('idle');
@@ -109,28 +117,32 @@ export function Planner({ folder, focusDay }: PlannerProps) {
       <div className={styles.controls}>
         <h2>여행 일정</h2>
         <div className={styles.actions}>
-          {!tripDays && (
-            <select
-              aria-label="여행 일수"
-              value={selectedDays}
-              disabled={!canEdit || placeCount === 0}
-              onChange={(e) => setDayCount(Number(e.target.value))}
-            >
-              {Array.from({ length: maxSelectableDays }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {n}일
-                </option>
-              ))}
-            </select>
+          {canRecommend && (
+            <>
+              {!tripDays && (
+                <select
+                  aria-label="여행 일수"
+                  value={selectedDays}
+                  disabled={!canEdit || placeCount === 0}
+                  onChange={(e) => setDayCount(Number(e.target.value))}
+                >
+                  {Array.from({ length: maxSelectableDays }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {n}일
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className={clsx(styles.recommend, { [styles.again]: folder.itinerary })}
+                disabled={!canEdit || placeCount === 0 || aiStatus === 'loading'}
+                onClick={handleRecommend}
+              >
+                <Sparkles size={18} /> {folder.concept ? 'AI로 순서 다듬기' : folder.itinerary ? '다시 추천 받기' : 'AI 일정 추천 받기'}
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            className={clsx(styles.recommend, { [styles.again]: folder.itinerary })}
-            disabled={!canEdit || placeCount === 0 || aiStatus === 'loading'}
-            onClick={handleRecommend}
-          >
-            <Sparkles size={18} /> {folder.concept ? 'AI로 순서 다듬기' : folder.itinerary ? '다시 추천 받기' : 'AI 일정 추천 받기'}
-          </button>
         </div>
       </div>
 
@@ -151,8 +163,18 @@ export function Planner({ folder, focusDay }: PlannerProps) {
         </p>
       )}
 
-      {canEdit && <SparePrompt folder={folder} />}
-      {itinerary && <ItineraryView folderId={folder.id} itinerary={itinerary} places={folder.places} focusDay={focusDay} />}
+      {editing && <SparePrompt folder={folder} />}
+      {itinerary && (
+        <ItineraryView
+          folderId={folder.id}
+          itinerary={itinerary}
+          places={folder.places}
+          focusDay={focusDay}
+          checking={checking}
+          editing={editing}
+          onModeChange={setPlanMode}
+        />
+      )}
     </div>
   );
 }

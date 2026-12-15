@@ -48,3 +48,39 @@ export async function requestTransit(
     return { status: 'error' };
   }
 }
+
+const RETRY_MS = 3000;
+/** 이만큼 잇달아 실패하면 서비스가 막힌 것으로 본다 */
+const MAX_FAILURES = 2;
+
+/**
+ * 구간을 하나씩 묻는다. 실패하면 한 번 다시 묻고, 그래도 안 되면 다음 구간으로 넘어간다.
+ * 요청이 몰렸거나 잇달아 실패하면 멈춘다. 못 받은 구간 수와, 멈췄는지를 돌려준다.
+ */
+export async function fetchEachLeg<T>(
+  legs: T[],
+  ask: (leg: T) => Promise<TransitResultType>,
+  onAnswer: (leg: T, result: Extract<TransitResultType, { status: 'ok' | 'no-route' }>) => void,
+  pause: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS)),
+): Promise<{ failed: number; stopped: boolean }> {
+  let failed = 0;
+  let streak = 0;
+  for (const [i, leg] of legs.entries()) {
+    let result = await ask(leg);
+    if (result.status === 'error' || result.status === 'rate-limited') {
+      await pause();
+      result = await ask(leg);
+    }
+    if (result.status === 'ok' || result.status === 'no-route') {
+      streak = 0;
+      onAnswer(leg, result);
+      continue;
+    }
+    failed += 1;
+    streak += 1;
+    if (result.status === 'rate-limited' || streak >= MAX_FAILURES) {
+      return { failed: failed + legs.length - i - 1, stopped: true };
+    }
+  }
+  return { failed, stopped: false };
+}

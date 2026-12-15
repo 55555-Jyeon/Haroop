@@ -57,7 +57,7 @@ interface ScheduleOptions {
   /** 사용자가 넣은 머문 시간·나온 시각 */
   visits?: Record<string, VisitType>;
   /** 두 장소 사이 이동 분. estimated면 어림값 */
-  travel: (from: Place, to: Place) => { minutes: number; estimated: boolean; unknown?: boolean };
+  travel: (from: Place, to: Place) => { minutes: number; estimated: boolean };
 }
 
 export interface ScheduleResultType {
@@ -65,8 +65,6 @@ export interface ScheduleResultType {
   times: Record<string, TimedType>;
   /** 이동 시간 중 어림값이 하나라도 있으면 */
   estimated: boolean;
-  /** 가는 방법을 모르는 구간이 있어 그 뒤 시각이 불확실하면 */
-  unknown: boolean;
 }
 
 /** 앞에서부터 차례로 도착·출발 시각을 계산한다. 앞이 바뀌면 뒤가 모두 따라 밀린다 */
@@ -75,7 +73,6 @@ export function buildSchedule(items: ScheduleItemType[], { start, visits, travel
   let clock = start;
   let from: Place | null = null;
   let estimated = false;
-  let unknown = false;
 
   items.forEach((item, i) => {
     if (item.kind === 'gap') {
@@ -91,7 +88,6 @@ export function buildSchedule(items: ScheduleItemType[], { start, visits, travel
     if (from) {
       const leg = travel(from, place);
       estimated ||= leg.estimated;
-      unknown ||= Boolean(leg.unknown);
       clock += leg.minutes;
     }
     from = place;
@@ -109,7 +105,7 @@ export function buildSchedule(items: ScheduleItemType[], { start, visits, travel
     clock = leave;
   });
 
-  return { times, estimated, unknown };
+  return { times, estimated };
 }
 
 export function formatClock(minutes: number): string {

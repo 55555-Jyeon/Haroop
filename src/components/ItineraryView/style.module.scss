@@ -233,25 +233,6 @@
   margin: 0.15rem 0 0.3rem;
 }
 
-.fetchTransit {
-  @include reset-button;
-  align-self: flex-start;
-  font-size: 0.8rem;
-  color: $primary;
-  border: 1px solid tint($primary, 50%);
-  border-radius: 999px;
-  padding: 0.2rem 0.75rem;
-
-  &:hover {
-    background: tint($primary, 15%);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-}
-
 .lines {
   flex-basis: 100%;
 }

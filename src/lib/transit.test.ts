@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatDuration } from './travelTimesApi';
-import { parseMinutes, sumTransit, transitKey } from './transit';
+import { parseMinutes, transitKey } from './transit';
 
 describe('parseMinutes', () => {
   it.each([
@@ -24,14 +24,8 @@ describe('parseMinutes', () => {
   });
 });
 
-describe('transitKey / sumTransit', () => {
+describe('transitKey', () => {
   it('방향이 바뀌어도 같은 두 장소면 같은 키', () => {
     expect(transitKey('b', 'a')).toBe(transitKey('a', 'b'));
-  });
-
-  it('넣은 구간만 더하고 빈 구간 수를 센다', () => {
-    const saved = { [transitKey('a', 'b')]: 20, [transitKey('c', 'd')]: 99 };
-    expect(sumTransit(['a', 'b', 'c'], saved)).toEqual({ minutes: 20, entered: 1, missing: 1 });
-    expect(sumTransit(['a'], undefined)).toEqual({ minutes: 0, entered: 0, missing: 0 });
   });
 });
