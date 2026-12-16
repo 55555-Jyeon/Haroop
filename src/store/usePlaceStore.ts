@@ -7,6 +7,7 @@ import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
 import { PLACES_KEY, placeStorage } from '../lib/storage';
 import { tripDayCount } from '../lib/trip';
+import { withLodgingAlias } from '../lib/lodging';
 import { isSamePlace } from '../lib/samePlace';
 import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo, TripPrefs, VisitType } from '../types';
 
@@ -64,6 +65,8 @@ interface PlaceStore {
   lastRemoved: { folderId: string; category: string } | null;
   /** 숙소 지정·해제. 저장된 장소 중 같은 곳이면 장소 목록에서 뺀다 */
   setLodging: (folderId: string, lodging: Place | null) => void;
+  /** 숙소 별칭. 빈 문자열이면 원래 이름으로 */
+  setLodgingAlias: (folderId: string, alias: string) => void;
   setItinerary: (folderId: string, itinerary: Itinerary | null) => void;
   /** 받아 온 이동 시간·도로 경로를 저장. 그 사이 일정이 바뀌었으면(createdAt 불일치) 버린다 */
   setTravelTimes: (
@@ -343,6 +346,9 @@ export const usePlaceStore = create<PlaceStore>()(
         })),
 
       lastRemoved: null,
+
+      setLodgingAlias: (folderId, alias) =>
+        set((state) => ({ folders: editFolder(state, folderId, (folder) => withLodgingAlias(folder, alias)) })),
 
       setLodging: (folderId, lodging) =>
         set((state) => ({

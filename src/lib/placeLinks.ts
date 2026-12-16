@@ -4,10 +4,10 @@ import type { Place } from '../types';
 export function placeLinks(place: Place, city: string): { naver: string; google: string } {
   const withCity = (name: string) => (city && !name.includes(city) ? `${name} ${city}` : name);
   return {
-    naver: `https://search.naver.com/search.naver?${new URLSearchParams({ query: withCity(place.name) })}`,
+    naver: `https://search.naver.com/search.naver?${new URLSearchParams({ query: withCity(place.officialName ?? place.name) })}`,
     google: `https://www.google.com/maps/search/?${new URLSearchParams({
       api: '1',
-      query: withCity(place.localName ?? place.name),
+      query: withCity(place.localName ?? place.officialName ?? place.name),
     })}`,
   };
 }

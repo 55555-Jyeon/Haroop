@@ -11,6 +11,7 @@
 
 .card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
   background: $surface;
@@ -51,6 +52,7 @@
   white-space: nowrap;
 }
 
+.rename,
 .remove {
   @include reset-button;
   color: $text-sub;
@@ -59,8 +61,38 @@
   border-radius: $radius-sm;
 
   &:hover {
-    color: $danger;
     background: $card-bg;
+  }
+}
+
+.remove:hover {
+  color: $danger;
+}
+
+.alias {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    background: $card-bg;
+  }
+
+  button {
+    @include reset-button;
+    min-height: 40px;
+    padding: 0 0.7rem;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    font-size: 0.85rem;
+  }
+
+  small {
+    flex-basis: 100%;
+    color: $text-sub;
   }
 }
 

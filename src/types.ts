@@ -9,6 +9,8 @@ export interface Place {
   address?: string;
   /** 표시 이름(name)이 한국어·영어로 바뀐 경우의 현지어 원래 이름 */
   localName?: string;
+  /** 별칭을 붙인 경우(지금은 숙소만)의 원래 이름. 외부 검색은 이 이름으로 한다 */
+  officialName?: string;
   /** false면 AI가 골라 넣은 곳이라 다시 추천 때 바뀔 수 있다. 없거나 true면 꼭 가는 곳 */
   pinned?: boolean;
   /** AI가 추천한 이유 한 줄 */

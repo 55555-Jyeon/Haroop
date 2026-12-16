@@ -1,4 +1,5 @@
-import { BedDouble, X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { BedDouble, Pencil, X } from 'lucide-react';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
 import { PlaceSearch } from '../PlaceSearch';
@@ -13,6 +14,15 @@ export function LodgingCard({ folder }: LodgingCardProps) {
   const setLodging = usePlaceStore((s) => s.setLodging);
   const lodging = folder.lodging;
   const canEdit = useCanEdit(folder.id);
+  const setLodgingAlias = usePlaceStore((s) => s.setLodgingAlias);
+  /** 고치는 중인 별칭. null이면 입력칸을 닫은 상태 */
+  const [alias, setAlias] = useState<string | null>(null);
+
+  const saveAlias = (event: FormEvent) => {
+    event.preventDefault();
+    setLodgingAlias(folder.id, alias ?? '');
+    setAlias(null);
+  };
 
   return (
     <div className={styles.wrap}>
@@ -25,8 +35,20 @@ export function LodgingCard({ folder }: LodgingCardProps) {
               {lodging.name}
               {lodging.localName && <span className={styles.localName}>{lodging.localName}</span>}
             </span>
+            {lodging.officialName && <span className={styles.address}>{lodging.officialName}</span>}
             {lodging.address && <span className={styles.address}>{lodging.address}</span>}
           </div>
+          {canEdit && (
+            <button
+              type="button"
+              className={styles.rename}
+              aria-label="숙소 별칭 정하기"
+              title="별칭"
+              onClick={() => setAlias(lodging.officialName ? lodging.name : '')}
+            >
+              <Pencil size={16} />
+            </button>
+          )}
           {canEdit && (
             <button
               type="button"
@@ -36,6 +58,22 @@ export function LodgingCard({ folder }: LodgingCardProps) {
             >
               <X size={16} />
             </button>
+          )}
+          {canEdit && alias !== null && (
+            <form className={styles.alias} onSubmit={saveAlias}>
+              <input
+                value={alias}
+                maxLength={20}
+                aria-label="숙소 별칭"
+                placeholder="예: 우리 숙소"
+                onChange={(e) => setAlias(e.target.value)}
+              />
+              <button type="submit">저장</button>
+              <button type="button" onClick={() => setAlias(null)}>
+                취소
+              </button>
+              <small>비우고 저장하면 원래 이름으로 돌아가요.</small>
+            </form>
           )}
         </div>
       ) : !canEdit ? (
