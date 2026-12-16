@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Send } from 'lucide-react';
 import { runEdit } from '../../lib/editCommand';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -20,6 +20,18 @@ export function EditCommand({ folder }: { folder: Folder }) {
   const [working, setWorking] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; lines: string[] } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // 쓴 만큼 아래로 늘어나서 안에서 스크롤할 일이 없게 한다
+  useLayoutEffect(
+    function fitHeightToText() {
+      const el = inputRef.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    },
+    [text],
+  );
 
   useEffect(function abortEditOnUnmount() {
     return () => abortRef.current?.abort();
@@ -56,15 +68,26 @@ export function EditCommand({ folder }: { folder: Folder }) {
     }
   };
 
+  // 키보드에서는 Enter로 적용하고 Shift+Enter로 줄을 바꾼다. 터치 키보드의 Enter는 줄바꿈 그대로 둔다
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  };
+
   return (
     <div className={styles.wrap}>
       <form className={styles.form} onSubmit={handleSubmit}>
-        <input
+        <textarea
+          ref={inputRef}
+          rows={1}
           value={text}
           maxLength={MAX_LENGTH}
           aria-label="일정 수정 문장"
-          placeholder="문장으로 고치기 예) 1일차에 센소지 추가해줘"
+          placeholder="예) 1일차에 센소지 추가해줘"
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={handleKeyDown}
         />
         <button type="submit" disabled={!text.trim() || working}>
           <Send size={15} /> {working ? '고치는 중' : '적용'}

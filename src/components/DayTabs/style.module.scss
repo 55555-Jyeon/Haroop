@@ -3,11 +3,21 @@
 .tabs {
   display: flex;
   gap: 0.35rem;
-  flex-wrap: wrap;
+  // 일차가 많아도 한 줄로 두고 옆으로 밀어 본다
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+
+  // 손가락으로 미는 화면에서는 스크롤바를 숨긴다
+  @media (pointer: coarse) {
+    scrollbar-width: none;
+  }
 }
 
 .chip {
   @include reset-button;
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
