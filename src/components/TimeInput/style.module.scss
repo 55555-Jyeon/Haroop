@@ -7,7 +7,11 @@
 
   input {
     width: 100%;
-    padding-right: 5.5rem;
+
+    // 값이 있을 때만 "오후 2:35" 자리를 비운다. 늘 비우면 안내 문구가 잘린다
+    &:not(:placeholder-shown) {
+      padding-right: 5.5rem;
+    }
   }
 
   small {
