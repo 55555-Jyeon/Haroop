@@ -18,16 +18,12 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 120px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
   align-items: end;
   background: $surface;
   border-radius: $radius-sm;
   padding: 0.75rem;
-
-  @include mobile {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   label {
     display: flex;
@@ -49,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  align-self: center;
+  grid-column: 1 / -1;
   font-weight: 700;
 
   small {
@@ -57,10 +53,10 @@
     font-weight: 400;
     color: $text-sub;
   }
+}
 
-  @include mobile {
-    grid-column: 1 / -1;
-  }
+.flight {
+  grid-column: 1 / -1;
 }
 
 .note {

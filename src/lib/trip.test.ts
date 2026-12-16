@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayStartMinutes, allocateCapacities, dayHours, splitTrips, toDateString, tripDayCount } from './trip';
+import { dayStartMinutes, allocateCapacities, dayHours, flightProblem, splitTrips, toDateString, tripDayCount } from './trip';
 import type { Folder, TripInfo } from '../types';
 
 const trip = (over: Partial<TripInfo> = {}): TripInfo => ({
@@ -8,6 +8,25 @@ const trip = (over: Partial<TripInfo> = {}): TripInfo => ({
   startDate: '2027-03-14',
   endDate: '2027-03-16',
   ...over,
+});
+
+describe('flightProblem', () => {
+  it('출발·도착 날짜가 시차 범위 안이면 문제없다', () => {
+    expect(flightProblem(trip({ outboundDepartDate: '2027-03-14', returnArriveDate: '2027-03-16' }))).toBeNull();
+    // 날짜 변경선을 넘으면 도착일이 출발일보다 하루 이를 수 있다
+    expect(flightProblem(trip({ outboundDepartDate: '2027-03-15', returnArriveDate: '2027-03-18' }))).toBeNull();
+    expect(flightProblem(trip())).toBeNull();
+  });
+
+  it('가는 편 출발일이 도착일과 너무 벌어지면 알려 준다', () => {
+    expect(flightProblem(trip({ outboundDepartDate: '2027-03-10' }))).toContain('가는 편');
+    expect(flightProblem(trip({ outboundDepartDate: '2027-03-17' }))).toContain('가는 편');
+  });
+
+  it('오는 편 도착일이 출발일과 너무 벌어지면 알려 준다', () => {
+    expect(flightProblem(trip({ returnArriveDate: '2027-03-13' }))).toContain('오는 편');
+    expect(flightProblem(trip({ returnArriveDate: '2027-03-20' }))).toContain('오는 편');
+  });
 });
 
 const folder = (id: string, info?: TripInfo): Folder => ({

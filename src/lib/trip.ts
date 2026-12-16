@@ -11,6 +11,26 @@ const DAY_MS = 86_400_000;
 
 const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
+/** 출발일과 도착일이 벌어질 수 있는 범위(일). 날짜 변경선을 넘으면 도착일이 하루 이를 수 있다 */
+const MIN_FLIGHT_DAYS = -1;
+const MAX_FLIGHT_DAYS = 2;
+
+/** 항공편의 출발일·도착일이 말이 안 되게 벌어졌으면 안내 문구, 아니면 null. 비어 있는 값은 보지 않는다 */
+export function flightProblem({
+  startDate,
+  endDate,
+  outboundDepartDate,
+  returnArriveDate,
+}: Pick<TripInfo, 'startDate' | 'endDate' | 'outboundDepartDate' | 'returnArriveDate'>): string | null {
+  const off = (from?: string, to?: string) => {
+    const days = (toUtc(to ?? '') - toUtc(from ?? '')) / DAY_MS;
+    return days < MIN_FLIGHT_DAYS || days > MAX_FLIGHT_DAYS;
+  };
+  if (off(outboundDepartDate, startDate)) return '가는 편의 출발일과 도착일을 확인해 주세요.';
+  if (off(endDate, returnArriveDate)) return '오는 편의 출발일과 도착일을 확인해 주세요.';
+  return null;
+}
+
 /** 가는 날과 오는 날을 모두 포함한 일수. 날짜가 없거나 순서가 뒤집히면 0 */
 export function tripDayCount(startDate: string, endDate: string): number {
   const diff = (toUtc(endDate) - toUtc(startDate)) / DAY_MS;

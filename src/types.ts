@@ -75,6 +75,12 @@ export interface TripInfo {
   startDate: string;
   /** 현지 출발일 YYYY-MM-DD */
   endDate: string;
+  /** 가는 편 출발일·시각 (출발지 현지) */
+  outboundDepartDate?: string;
+  outboundDepartTime?: string;
+  /** 오는 편 도착일·시각 (돌아온 곳 현지) */
+  returnArriveDate?: string;
+  returnArriveTime?: string;
   /** 가는 편 도착 시각 HH:mm */
   arrivalTime?: string;
   /** 오는 편 출발 시각 HH:mm */
