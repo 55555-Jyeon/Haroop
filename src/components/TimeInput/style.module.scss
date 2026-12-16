@@ -1,0 +1,22 @@
+@use '../../styles/tokens' as *;
+
+.wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+
+  input {
+    width: 100%;
+    padding-right: 5.5rem;
+  }
+
+  small {
+    position: absolute;
+    top: 50%;
+    right: 0.7rem;
+    transform: translateY(-50%);
+    font-size: 0.75rem;
+    color: $text-sub;
+    pointer-events: none;
+  }
+}

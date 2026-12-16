@@ -109,6 +109,14 @@ select {
     outline: none;
     border-color: $primary;
   }
+
+  // 고칠 수 없는 칸은 고칠 수 있는 칸과 한눈에 구분되게
+  &:disabled {
+    background: transparent;
+    border: 1px dashed $border;
+    color: $text-sub;
+    cursor: default;
+  }
 }
 
 :focus-visible {

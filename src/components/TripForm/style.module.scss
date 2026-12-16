@@ -47,12 +47,12 @@
       min-width: 0;
     }
 
-    input[type='date'] {
-      flex: 3;
+    > input {
+      flex: 1;
     }
 
-    input[type='time'] {
-      flex: 2;
+    > span {
+      flex: 1;
     }
   }
 }

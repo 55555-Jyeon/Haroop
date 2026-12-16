@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { autoArrival } from '../../lib/flight';
 import { flightProblem, MAX_TRIP_DAYS, tripDayCount } from '../../lib/trip';
 import type { TripInfo } from '../../types';
 import { AirportField } from '../AirportField';
 import { ConceptField } from '../ConceptField';
+import { TimeInput } from '../TimeInput';
 import styles from './style.module.scss';
 
 export type TripRangeType = Pick<TripInfo, 'originCode' | 'destinationCode' | 'startDate' | 'endDate'> &
@@ -39,7 +41,8 @@ export function TripForm({ initial = EMPTY, submitLabel, draftLabel, onSubmit, o
     returnArriveDate: initial.returnArriveDate ?? '',
     returnArriveTime: initial.returnArriveTime ?? '',
   });
-  const set = (patch: Partial<TripRangeType>) => setRange((prev) => ({ ...prev, ...patch }));
+  // 출발 날짜·시각을 넣으면 도착 날짜는 알아서 채운다
+  const set = (patch: Partial<TripRangeType>) => setRange((prev) => autoArrival(prev, patch));
 
   const { originCode, destinationCode, startDate, endDate } = range;
   const dayCount = tripDayCount(startDate, endDate);
@@ -69,7 +72,7 @@ export function TripForm({ initial = EMPTY, submitLabel, draftLabel, onSubmit, o
       <span>{label}</span>
       <div>
         <input type="date" aria-label={`${label} 날짜`} value={date} onChange={(e) => onDate(e.target.value)} />
-        <input type="time" aria-label={`${label} 시각`} value={time} onChange={(e) => onTime(e.target.value)} />
+        <TimeInput label={`${label} 시각`} value={time} onChange={onTime} />
       </div>
     </div>
   );
@@ -103,16 +106,11 @@ export function TripForm({ initial = EMPTY, submitLabel, draftLabel, onSubmit, o
             '출발 (출발지 시각)',
             range.outboundDepartDate,
             range.outboundDepartTime,
-            // 도착일을 따로 고치지 않았으면 출발일을 따라간다
-            (next) =>
-              set({
-                outboundDepartDate: next,
-                ...((!startDate || startDate === range.outboundDepartDate) && { startDate: next }),
-              }),
+            (next) => set({ outboundDepartDate: next }),
             (next) => set({ outboundDepartTime: next }),
           )}
           {moment(
-            '도착 (현지 시각)',
+            '도착 (현지 시각) · 날짜 자동',
             startDate,
             range.arrivalTime,
             (next) => set({ startDate: next, ...(endDate && endDate < next ? { endDate: next } : {}) }),
@@ -127,15 +125,11 @@ export function TripForm({ initial = EMPTY, submitLabel, draftLabel, onSubmit, o
             '출발 (현지 시각)',
             endDate,
             range.departureTime,
-            (next) =>
-              set({
-                endDate: next,
-                ...((!range.returnArriveDate || range.returnArriveDate === endDate) && { returnArriveDate: next }),
-              }),
+            (next) => set({ endDate: next }),
             (next) => set({ departureTime: next }),
           )}
           {moment(
-            '도착 (돌아온 곳 시각)',
+            '도착 (돌아온 곳 시각) · 날짜 자동',
             range.returnArriveDate,
             range.returnArriveTime,
             (next) => set({ returnArriveDate: next }),

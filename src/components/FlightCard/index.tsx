@@ -1,8 +1,10 @@
 import { PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
+import { arrivalDate, autoArrival, cleanFlightNo } from '../../lib/flight';
 import { flightProblem } from '../../lib/trip';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { TripInfo } from '../../types';
+import { TimeInput } from '../TimeInput';
 import styles from './style.module.scss';
 
 interface FlightCardProps {
@@ -37,11 +39,39 @@ export function FlightCard({ folderId, trip }: FlightCardProps) {
     },
   ] as const;
 
-  const field = (label: string, key: keyof TripInfo, type: 'date' | 'time', disabled: boolean) => (
+  // 오는 편 도착 날짜는 자동으로 따라간다. 여행 기간(가는 편 도착일, 오는 편 출발일)은 여기서 바꾸지 않는다
+  const change = (patch: Partial<TripInfo>) => {
+    const next = autoArrival(trip, patch);
+    setTrip(folderId, { ...next, startDate: trip.startDate, endDate: trip.endDate });
+  };
+
+  // 가는 편 출발 일시로 계산한 도착일이 여행 첫날과 다르면 알려 준다
+  const expectedStart = arrivalDate(
+    findAirport(trip.originCode),
+    findAirport(trip.destinationCode),
+    trip.outboundDepartDate ?? '',
+    trip.outboundDepartTime ?? '',
+    trip.arrivalTime ?? '',
+  );
+
+  const applyStart = () => {
+    if (!window.confirm(`여행 첫날을 ${expectedStart}로 바꿀까요? 날짜가 바뀌면 일정을 새로 짜야 해요.`)) return;
+    const endDate = trip.endDate < expectedStart ? expectedStart : trip.endDate;
+    setTrip(folderId, { ...trip, startDate: expectedStart, endDate });
+  };
+
+  const dateField = (label: string, key: keyof TripInfo, disabled: boolean) => (
     <label>
       <span>{label}</span>
-      <input type={type} disabled={disabled} value={trip[key] ?? ''} onChange={(e) => setTrip(folderId, { ...trip, [key]: e.target.value })} />
+      <input type="date" disabled={disabled} value={trip[key] ?? ''} onChange={(e) => change({ [key]: e.target.value })} />
     </label>
+  );
+
+  const timeField = (label: string, key: keyof TripInfo) => (
+    <div className={styles.time}>
+      <span>{label}</span>
+      <TimeInput label={label} disabled={!canEdit} value={trip[key] ?? ''} onChange={(time) => change({ [key]: time })} />
+    </div>
   );
 
   return (
@@ -56,10 +86,10 @@ export function FlightCard({ folderId, trip }: FlightCardProps) {
                 {title} <small>{route}</small>
               </span>
             </div>
-            {field('출발 날짜', depart.date, 'date', !canEdit || depart.fixed)}
-            {field('출발 시각', depart.time, 'time', !canEdit)}
-            {field('도착 날짜', arrive.date, 'date', !canEdit || arrive.fixed)}
-            {field('도착 시각', arrive.time, 'time', !canEdit)}
+            {dateField('출발 날짜', depart.date, !canEdit || depart.fixed)}
+            {timeField('출발 시각', depart.time)}
+            {dateField(arrive.fixed ? '도착 날짜 (여행 첫날)' : '도착 날짜 (자동)', arrive.date, !canEdit || arrive.fixed)}
+            {timeField('도착 시각', arrive.time)}
             <label className={styles.flight}>
               <span>편명 (선택)</span>
               <input
@@ -67,16 +97,25 @@ export function FlightCard({ folderId, trip }: FlightCardProps) {
                 maxLength={10}
                 disabled={!canEdit}
                 value={trip[flightKey] ?? ''}
-                onChange={(e) => setTrip(folderId, { ...trip, [flightKey]: e.target.value })}
+                autoCapitalize="characters"
+                onChange={(e) => setTrip(folderId, { ...trip, [flightKey]: cleanFlightNo(e.target.value) })}
               />
             </label>
           </li>
         ))}
       </ul>
+      {canEdit && expectedStart && expectedStart !== trip.startDate && (
+        <p className={styles.note}>
+          입력한 시각으로는 도착일이 {expectedStart}예요.{' '}
+          <button type="button" className={styles.apply} onClick={applyStart}>
+            여행 첫날 바꾸기
+          </button>
+        </p>
+      )}
       {flightProblem(trip) && <p className={styles.note}>{flightProblem(trip)}</p>}
       <p className={styles.note}>
         각 공항의 현지 시각으로 넣어 주세요. 도착 1시간 30분 뒤부터, 출발 3시간 전까지를 돌아볼 수 있는 시간으로 봐요.
-        흐리게 보이는 날짜는 위의 [구간·날짜 수정]에서 바꿀 수 있어요.
+        점선으로 잠긴 날짜는 위의 [구간·날짜 수정]에서 바꿀 수 있어요.
       </p>
     </div>
   );
