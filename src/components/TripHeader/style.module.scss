@@ -43,15 +43,10 @@
   gap: 0.25rem;
 }
 
-.iconButton,
-.dangerButton {
+.iconButton {
   @include reset-button;
   padding: 0.35rem;
   color: $text-sub;
-}
-
-.dangerButton {
-  color: $danger;
 }
 
 .range {

@@ -6,6 +6,8 @@ import { Illust } from '../Illust';
 import { HOME_HASH } from '../../lib/route';
 import { splitTrips, toDateString } from '../../lib/trip';
 import { usePlaceStore } from '../../store/usePlaceStore';
+import { useShareStore } from '../../store/useShareStore';
+import { LeaveTripButton } from '../LeaveTripButton';
 import { TripCard } from '../TripCard';
 import styles from './style.module.scss';
 
@@ -22,6 +24,7 @@ export function MyTripsPage() {
   const accountStatus = useAccountStore((st) => st.status);
   const folders = usePlaceStore((s) => s.folders);
   const [tab, setTab] = useState<TabType>('upcoming');
+  const message = useShareStore((s) => s.message);
   const trips = splitTrips(folders, toDateString(new Date()));
   const tabs: { value: TabType; label: string }[] = [
     { value: 'upcoming', label: `계획 중 (${trips.upcoming.length})` },
@@ -60,11 +63,17 @@ export function MyTripsPage() {
       ) : (
         <ul className={styles.list}>
           {trips[tab].map((folder) => (
-            <li key={folder.id}>
+            <li key={folder.id} className={styles.item}>
               <TripCard folder={folder} showFlight />
+              <LeaveTripButton folder={folder} />
             </li>
           ))}
         </ul>
+      )}
+      {message && (
+        <p className={styles.note} role="alert">
+          {message}
+        </p>
       )}
       <p className={styles.note}>{STORAGE_NOTE[accountStatus]}</p>
     </div>

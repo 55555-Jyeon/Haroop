@@ -56,6 +56,17 @@
   gap: 0.6rem;
 }
 
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  > a {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .empty,
 .note {
   color: $text-sub;

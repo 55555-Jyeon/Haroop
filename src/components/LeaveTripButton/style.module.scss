@@ -1,0 +1,13 @@
+@use '../../styles/tokens' as *;
+
+.button {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px;
+  padding: 0.35rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: $danger;
+}

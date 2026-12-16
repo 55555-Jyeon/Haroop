@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarDays, Check, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, Pencil, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { TRIPS_HASH } from '../../lib/route';
 import { tripDayCount } from '../../lib/trip';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder, TripInfo } from '../../types';
+import { LeaveTripButton } from '../LeaveTripButton';
 import { TripForm, type TripRangeType } from '../TripForm';
 import styles from './style.module.scss';
 
@@ -24,12 +25,9 @@ function describeTrip(trip: TripInfo) {
 
 export function TripHeader({ folder }: TripHeaderProps) {
   const renameFolder = usePlaceStore((s) => s.renameFolder);
-  const removeFolder = usePlaceStore((s) => s.removeFolder);
   const setTrip = usePlaceStore((s) => s.setTrip);
   const { trip } = folder;
   const canEdit = useCanEdit(folder.id);
-  // 함께 짜는 여행은 [공유]에서 나가거나 공유를 그만한다
-  const shared = usePlaceStore((s) => s.sharedIds.includes(folder.id));
 
   const [editing, setEditing] = useState<EditingType>('none');
   const [name, setName] = useState(folder.name);
@@ -59,13 +57,6 @@ export function TripHeader({ folder }: TripHeaderProps) {
     setEditing('none');
   };
 
-  const handleRemove = () => {
-    if (window.confirm(`'${folder.name}' 여행과 저장된 장소 ${folder.places.length}곳을 삭제할까요?`)) {
-      removeFolder(folder.id);
-      window.location.hash = TRIPS_HASH;
-    }
-  };
-
   return (
     <div className={styles.wrap}>
       <a className={styles.back} href={TRIPS_HASH}>
@@ -91,27 +82,26 @@ export function TripHeader({ folder }: TripHeaderProps) {
             <p className={styles.sub}>{trip ? describeTrip(trip) : folder.country}</p>
           </div>
         )}
-        {canEdit && (
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="구간·날짜 수정"
-            title="구간·날짜 수정"
-            onClick={() => setEditing('range')}
-          >
-            <CalendarDays size={18} />
-          </button>
-          <button type="button" className={styles.iconButton} aria-label="여행 이름 변경" title="이름 변경" onClick={startRename}>
-            <Pencil size={18} />
-          </button>
-          {!shared && (
-            <button type="button" className={styles.dangerButton} aria-label="여행 삭제" title="삭제" onClick={handleRemove}>
-              <Trash2 size={18} />
-            </button>
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label="구간·날짜 수정"
+                title="구간·날짜 수정"
+                onClick={() => setEditing('range')}
+              >
+                <CalendarDays size={18} />
+              </button>
+              <button type="button" className={styles.iconButton} aria-label="여행 이름 변경" title="이름 변경" onClick={startRename}>
+                <Pencil size={18} />
+              </button>
+            </>
           )}
+          {/* 참여한 사람은 보기 전용이어도 나갈 수 있다 */}
+          <LeaveTripButton folder={folder} onDone={() => (window.location.hash = TRIPS_HASH)} />
         </div>
-        )}
       </div>
 
       {canEdit && editing === 'range' && (
