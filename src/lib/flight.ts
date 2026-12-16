@@ -86,3 +86,19 @@ export function meridiemTime(time: string): string {
 
 /** 편명: 대문자 영문과 숫자만 */
 export const cleanFlightNo = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** "2026-12-19" → "12월 19일 (토)". 날짜가 아니면 '' */
+export function flightDate(date: string | undefined): string {
+  const time = Date.parse(`${date}T00:00:00Z`);
+  if (!date || !Number.isFinite(time)) return '';
+  const d = new Date(time);
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEKDAYS[d.getUTCDay()]})`;
+}
+
+/** 도착일이 출발일보다 며칠 뒤인지. 항공권의 "+1" 표시에 쓴다. 날짜를 모르면 0 */
+export function dayOffset(depart: string | undefined, arrive: string | undefined): number {
+  const days = (Date.parse(`${arrive}T00:00:00Z`) - Date.parse(`${depart}T00:00:00Z`)) / DAY_MS;
+  return Number.isFinite(days) ? days : 0;
+}

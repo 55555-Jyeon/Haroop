@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalDate, autoArrival, cleanFlightNo, meridiemTime, toTime } from './flight';
+import { arrivalDate, autoArrival, cleanFlightNo, dayOffset, flightDate, meridiemTime, toTime } from './flight';
 
 const icn = { lat: 37.46, lng: 126.44 };
 const cts = { lat: 42.78, lng: 141.69 };
@@ -83,5 +83,22 @@ describe('cleanFlightNo', () => {
   it('대문자 영문과 숫자만 남긴다', () => {
     expect(cleanFlightNo('ze 623')).toBe('ZE623');
     expect(cleanFlightNo('ㅋㅔ703-')).toBe('703');
+  });
+});
+
+describe('flightDate', () => {
+  it('월·일과 요일로 적는다', () => {
+    expect(flightDate('2026-12-19')).toBe('12월 19일 (토)');
+    expect(flightDate('')).toBe('');
+    expect(flightDate(undefined)).toBe('');
+  });
+});
+
+describe('dayOffset', () => {
+  it('도착이 출발보다 며칠 뒤인지 센다. 모르면 0', () => {
+    expect(dayOffset('2026-12-31', '2027-01-01')).toBe(1);
+    expect(dayOffset('2026-12-19', '2026-12-19')).toBe(0);
+    expect(dayOffset('2026-12-19', '2026-12-18')).toBe(-1);
+    expect(dayOffset('', '2026-12-18')).toBe(0);
   });
 });

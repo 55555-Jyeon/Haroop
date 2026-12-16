@@ -1,6 +1,7 @@
-import { PlaneLanding, PlaneTakeoff } from 'lucide-react';
+import { useState } from 'react';
+import { Plane, PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
-import { arrivalDate, autoArrival, cleanFlightNo } from '../../lib/flight';
+import { arrivalDate, autoArrival, cleanFlightNo, dayOffset, flightDate } from '../../lib/flight';
 import { flightProblem } from '../../lib/trip';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { TripInfo } from '../../types';
@@ -16,6 +17,11 @@ interface FlightCardProps {
 export function FlightCard({ folderId, trip }: FlightCardProps) {
   const setTrip = usePlaceStore((s) => s.setTrip);
   const canEdit = useCanEdit(folderId);
+  // 시각이 비어 있는 편은 처음부터 입력칸을 펼쳐 둔다. 다 채운 뒤에 저절로 접히지는 않는다
+  const [opened, setOpened] = useState<Record<string, boolean>>(() => ({
+    '가는 편': !(trip.outboundDepartTime && trip.arrivalTime),
+    '오는 편': !(trip.departureTime && trip.returnArriveTime),
+  }));
   const origin = findAirport(trip.originCode)?.city ?? trip.originCode;
   const destination = findAirport(trip.destinationCode)?.city ?? trip.destinationCode;
 
@@ -23,16 +29,18 @@ export function FlightCard({ folderId, trip }: FlightCardProps) {
   const legs = [
     {
       title: '가는 편',
-      Icon: PlaneLanding,
-      route: `${origin} → ${destination}`,
+      Icon: PlaneTakeoff,
+      from: { code: trip.originCode, city: origin, name: findAirport(trip.originCode)?.name },
+      to: { code: trip.destinationCode, city: destination, name: findAirport(trip.destinationCode)?.name },
       depart: { date: 'outboundDepartDate', time: 'outboundDepartTime', fixed: false },
       arrive: { date: 'startDate', time: 'arrivalTime', fixed: true },
       flightKey: 'outboundFlight',
     },
     {
       title: '오는 편',
-      Icon: PlaneTakeoff,
-      route: `${destination} → ${origin}`,
+      Icon: PlaneLanding,
+      from: { code: trip.destinationCode, city: destination, name: findAirport(trip.destinationCode)?.name },
+      to: { code: trip.originCode, city: origin, name: findAirport(trip.originCode)?.name },
       depart: { date: 'endDate', time: 'departureTime', fixed: true },
       arrive: { date: 'returnArriveDate', time: 'returnArriveTime', fixed: false },
       flightKey: 'returnFlight',
@@ -78,31 +86,81 @@ export function FlightCard({ folderId, trip }: FlightCardProps) {
     <div className={styles.wrap}>
       <h3>항공편</h3>
       <ul className={styles.list}>
-        {legs.map(({ title, Icon, route, depart, arrive, flightKey }) => (
-          <li key={title} className={styles.row}>
-            <div className={styles.title}>
-              <Icon size={18} />
-              <span>
-                {title} <small>{route}</small>
-              </span>
-            </div>
-            {dateField('출발 날짜', depart.date, !canEdit || depart.fixed)}
-            {timeField('출발 시각', depart.time)}
-            {dateField(arrive.fixed ? '도착 날짜 (여행 첫날)' : '도착 날짜 (자동)', arrive.date, !canEdit || arrive.fixed)}
-            {timeField('도착 시각', arrive.time)}
-            <label className={styles.flight}>
-              <span>편명 (선택)</span>
-              <input
-                placeholder="예: KE703"
-                maxLength={10}
-                disabled={!canEdit}
-                value={trip[flightKey] ?? ''}
-                autoCapitalize="characters"
-                onChange={(e) => setTrip(folderId, { ...trip, [flightKey]: cleanFlightNo(e.target.value) })}
-              />
-            </label>
-          </li>
-        ))}
+        {legs.map(({ title, Icon, from, to, depart, arrive, flightKey }) => {
+          const open = canEdit && opened[title];
+          const offset = dayOffset(trip[depart.date], trip[arrive.date]);
+          return (
+            <li key={title} className={styles.row}>
+              <div className={styles.title}>
+                <Icon size={18} />
+                <span>
+                  {title}
+                  {trip[flightKey] && <small> · {trip[flightKey]}</small>}
+                </span>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className={styles.toggle}
+                    aria-expanded={open}
+                    aria-label={`${title} ${open ? '입력 닫기' : '수정'}`}
+                    onClick={() => setOpened({ ...opened, [title]: !open })}
+                  >
+                    {open ? '닫기' : '수정'}
+                  </button>
+                )}
+              </div>
+
+              {/* 항공권처럼 출발과 도착을 한 줄에 둔다 */}
+              <div className={styles.ticket}>
+                <div>
+                  <strong>{trip[depart.time] || '--:--'}</strong>
+                  <span>
+                    {from.code} {from.city}
+                  </span>
+                  {from.name && <span>{from.name}</span>}
+                  <span>{flightDate(trip[depart.date]) || '날짜 미정'}</span>
+                </div>
+                <div className={styles.path} aria-hidden="true">
+                  <Plane size={16} />
+                </div>
+                <div>
+                  <strong>
+                    {trip[arrive.time] || '--:--'}
+                    {offset !== 0 && (
+                      <sup title={`${Math.abs(offset)}일 ${offset > 0 ? '뒤' : '앞'} 도착`}>
+                        {offset > 0 ? `+${offset}` : offset}일
+                      </sup>
+                    )}
+                  </strong>
+                  <span>
+                    {to.code} {to.city}
+                  </span>
+                  {to.name && <span>{to.name}</span>}
+                  <span>{flightDate(trip[arrive.date]) || '날짜 미정'}</span>
+                </div>
+              </div>
+
+              {open && (
+                <div className={styles.fields}>
+                  {dateField('출발 날짜', depart.date, depart.fixed)}
+                  {timeField('출발 시각', depart.time)}
+                  {dateField(arrive.fixed ? '도착 날짜 (여행 첫날)' : '도착 날짜 (자동)', arrive.date, arrive.fixed)}
+                  {timeField('도착 시각', arrive.time)}
+                  <label className={styles.flight}>
+                    <span>편명 (선택)</span>
+                    <input
+                      placeholder="예: KE703"
+                      maxLength={10}
+                      value={trip[flightKey] ?? ''}
+                      autoCapitalize="characters"
+                      onChange={(e) => setTrip(folderId, { ...trip, [flightKey]: cleanFlightNo(e.target.value) })}
+                    />
+                  </label>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {canEdit && expectedStart && expectedStart !== trip.startDate && (
         <p className={styles.note}>

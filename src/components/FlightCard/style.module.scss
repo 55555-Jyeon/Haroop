@@ -17,13 +17,99 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-  align-items: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
   background: $surface;
   border-radius: $radius-sm;
   padding: 0.75rem;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+
+  small {
+    font-weight: 400;
+    color: $text-sub;
+  }
+}
+
+.toggle {
+  @include reset-button;
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid $border;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.ticket {
+  display: grid;
+  // 공항 이름이 길면 줄을 바꾸고, 가운데 선은 남는 자리를 쓴다
+  grid-template-columns: fit-content(40%) minmax(2rem, 1fr) fit-content(40%);
+  gap: 0.75rem;
+  align-items: start;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    word-break: keep-all;
+  }
+
+  > div:last-child {
+    text-align: right;
+  }
+
+  strong {
+    font-size: 1.4rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  sup {
+    margin-left: 0.15rem;
+    font-size: 0.7rem;
+    color: $warning;
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: $text-sub;
+  }
+}
+
+// 출발과 도착을 잇는 선과 비행기
+.ticket > .path {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  color: $text-sub;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid $border-strong;
+  }
+
+  svg {
+    flex: none;
+    transform: rotate(45deg);
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed $border;
 
   label,
   .time {
@@ -35,28 +121,17 @@
     color: $text-sub;
   }
 
-  input:not(:disabled) {
-    background: $card-bg;
+  input {
     font-size: 0.9rem;
   }
-}
 
-.title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  grid-column: 1 / -1;
-  font-weight: 700;
-
-  small {
-    display: block;
-    font-weight: 400;
-    color: $text-sub;
+  input:not(:disabled) {
+    background: $card-bg;
   }
-}
 
-.flight {
-  grid-column: 1 / -1;
+  .flight {
+    grid-column: 1 / -1;
+  }
 }
 
 .apply {
