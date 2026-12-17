@@ -40,3 +40,18 @@
   grid-row: 1 / span 2;
   color: $text-sub;
 }
+
+.selectable {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  // shift로 여러 개를 고를 때 글자가 함께 선택되지 않게
+  user-select: none;
+}
+
+.selected,
+.selected:hover {
+  border-color: $danger;
+  background: tint($danger, 14%);
+}

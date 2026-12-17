@@ -56,14 +56,39 @@
   gap: 0.6rem;
 }
 
-.item {
+.actions {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  gap: 0.4rem;
+}
 
-  > a {
+.edit,
+.remove {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  padding: 0.5rem 0.8rem;
+}
+
+.remove {
+  border-color: $danger;
+  color: $danger;
+  font-weight: 700;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+
+  p {
     flex: 1;
-    min-width: 0;
+    font-size: 0.85rem;
+    color: $text-sub;
   }
 }
 
