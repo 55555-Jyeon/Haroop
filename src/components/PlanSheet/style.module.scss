@@ -79,7 +79,7 @@
 
   // 판의 둥근 모서리에 스크롤 손잡이가 잘리지 않게
   &::-webkit-scrollbar-track {
-    margin-block: 14px;
+    margin-block: 24px;
   }
 
   @include mobile {
