@@ -219,4 +219,30 @@ describe('카카오톡 안에서 로그인', () => {
     expect(fake.cloud.signIn).not.toHaveBeenCalled();
     expect(location.href).toContain('kakaotalk://web/openExternal');
   });
+
+  it('예전 값을 가진 기기가 서버 목록을 받기 전에 무언가를 저장해도, 다른 기기에서 넣은 항공 시각은 남는다', async () => {
+    const empty = { originCode: 'ICN', destinationCode: 'CTS', startDate: '2026-12-19', endDate: '2026-12-25' };
+    const stale = { ...trip('a'), trip: empty };
+    // 이 브라우저는 예전에 여기까지 계정과 맞춰 뒀다
+    localStorage.setItem('ftp-service:sync', JSON.stringify({ uid: 'me', base: { a: serialize(stale) } }));
+    usePlaceStore.setState({ folders: [stale] });
+    // 그 뒤 다른 기기에서 시각을 채웠다
+    fake.saved.a = serialize({ ...stale, trip: { ...empty, arrivalTime: '14:35', departureTime: '17:05' } });
+    let emit = () => {};
+    const watch = fake.cloud.watchTrips;
+    fake.cloud.watchTrips = (uid, listener, onError) => {
+      emit = () => void watch(uid, listener, onError);
+      return () => {};
+    };
+
+    fake.setUser(me);
+    usePlaceStore.getState().setTransitMinutes('a', 'x>y', 12); // 화면을 열면 자동으로 채워지는 값
+    emit();
+    await settle();
+
+    const saved = JSON.parse(fake.saved.a) as Folder;
+    expect(saved.trip?.arrivalTime).toBe('14:35');
+    expect(saved.trip?.departureTime).toBe('17:05');
+    expect(saved.transitMinutes).toEqual({ 'x>y': 12 });
+  });
 });

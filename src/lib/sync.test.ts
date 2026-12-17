@@ -65,3 +65,17 @@ describe('reconcile', () => {
     expect(result.deletes).toEqual([]);
   });
 });
+
+describe('reconcile: 양쪽이 다 바뀐 여행', () => {
+  it('브라우저에만 두는 이동 시간 때문에 계정의 새 일정을 버리지 않는다', () => {
+    const itinerary = { dayCount: 1, createdAt: 1, source: 'local', days: [] };
+    const before = { id: 'a', name: 'a', country: '일본', places: [], itinerary } as unknown as Folder;
+    const local = { ...before, concept: '온천', itinerary: { ...before.itinerary!, travel: {} } };
+    const theirs = { ...before, itinerary: { ...before.itinerary!, createdAt: 2 } };
+
+    const merged = reconcile([local], { a: serialize(theirs) }, { a: serialize(before) }).folders[0];
+
+    expect(merged.itinerary?.createdAt).toBe(2);
+    expect(merged.concept).toBe('온천');
+  });
+});

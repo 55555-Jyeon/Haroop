@@ -26,9 +26,40 @@ export interface Reconciled {
   deletes: string[];
 }
 
+/** 서로 맞물려 있어 따로 섞으면 어긋나는 값. 한 덩어리로 고른다 */
+const PLAN_KEYS = ['places', 'itinerary', 'lodging', 'spares', 'excluded'];
+
+type RecordType = Record<string, unknown>;
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** 항목마다, 브라우저에서 바꾼 것만 남기고 나머지는 계정의 값을 따른다 */
+function mergeKeys(mine: RecordType, theirs: RecordType, before: RecordType, groups: string[][] = []): RecordType {
+  const merged: RecordType = { ...mine };
+  const keys = new Set([...Object.keys(mine), ...Object.keys(theirs)]);
+  for (const key of keys) {
+    const group = groups.find((g) => g.includes(key)) ?? [key];
+    if (group.every((k) => same(mine[k], before[k]))) merged[key] = theirs[key];
+  }
+  return merged;
+}
+
+/** 양쪽이 다 바뀐 여행을 합친다. 비교할 기준이 없으면 브라우저 쪽 */
+function mergeFolder(local: Folder, theirs: string | undefined, base: string | undefined): Folder {
+  const remote = theirs === undefined ? null : parse(theirs);
+  const before = base === undefined ? null : parse(base);
+  if (!remote || !before) return local;
+  const merged = mergeKeys({ ...local }, { ...remote }, { ...before }, [PLAN_KEYS]) as unknown as Folder;
+  // 여행 구간·날짜·항공편은 칸마다 따로 합친다. 한 기기의 저장이 다른 기기에서 채운 시각을 지우지 않게
+  if (local.trip && remote.trip && before.trip) {
+    merged.trip = mergeKeys({ ...local.trip }, { ...remote.trip }, { ...before.trip }) as unknown as Folder['trip'];
+  }
+  return merged;
+}
+
 /**
  * 브라우저(local), 계정(remote), 마지막으로 같았던 값(base)을 비교해 합친다.
- * 한쪽만 바뀌었으면 그쪽을 따르고, 둘 다 바뀌었으면 브라우저 쪽을 남긴다.
+ * 한쪽만 바뀌었으면 그쪽을 따르고, 둘 다 바뀌었으면 항목별로 합친다(같은 항목은 브라우저 쪽).
  */
 export function reconcile(local: Folder[], remote: SnapshotType, base: SnapshotType): Reconciled {
   const result: Reconciled = { folders: [], base: {}, writes: {}, deletes: [] };
@@ -53,8 +84,10 @@ export function reconcile(local: Folder[], remote: SnapshotType, base: SnapshotT
     } else if (theirs === undefined && mine === base[id]) {
       continue; // 다른 기기에서 지웠다
     } else {
-      result.folders.push(folder);
-      result.writes[id] = mine;
+      // 계정에 저장하지 않는 이동 시간·경로는 빼고 비교한다
+      const merged = mergeFolder(parse(mine) ?? folder, theirs, base[id]);
+      result.folders.push(merged);
+      result.writes[id] = serialize(merged);
       if (theirs !== undefined) result.base[id] = theirs;
     }
   }
