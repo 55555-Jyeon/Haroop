@@ -2,7 +2,7 @@ import { keepConfirmed, lockedIds } from '../lib/confirm';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TravelModeType } from '../lib/googleMaps';
-import { addToDay, movePlace, swapInDay } from '../lib/manualPlan';
+import { addToDay, blankItinerary, movePlace, swapInDay } from '../lib/manualPlan';
 import { capByCategory } from '../lib/variety';
 import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
@@ -396,7 +396,12 @@ export const usePlaceStore = create<PlaceStore>()(
         })),
 
       setConfirmed: (folderId, confirmed) =>
-        set((state) => ({ folders: editFolder(state, folderId, (folder) => ({ ...folder, confirmed })) })),
+        set((state) => ({ folders: editFolder(state, folderId, (folder) => ({
+          ...folder,
+          // 장소가 없는 여행은 빈 일정을 함께 저장해야 확정이 남는다
+          itinerary: folder.itinerary ?? (folder.trip ? blankItinerary(folder.trip) : null),
+          confirmed,
+        })) })),
 
       setTour: (folderId, day, tour) =>
         set((state) => ({

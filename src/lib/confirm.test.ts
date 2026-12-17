@@ -30,6 +30,11 @@ describe('keepConfirmed', () => {
     expect(keepConfirmed(folder(['a']), after)).toBe(after);
   });
 
+  it('장소가 없어 일정이 없던 여행도 빈 날을 확정할 수 있다', () => {
+    const empty = { ...folder([]), itinerary: null };
+    expect(keepConfirmed(empty, folder([], [1])).confirmed).toEqual([1]);
+  });
+
   it('일정이 지워지면 모두 풀린다', () => {
     expect(keepConfirmed(folder(['a'], [1]), { ...folder(['a'], [1]), itinerary: null }).confirmed).toEqual([]);
   });

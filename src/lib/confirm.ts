@@ -7,7 +7,8 @@ export function keepConfirmed(before: Folder, after: Folder): Folder {
   if (!after.confirmed?.length) return after;
   const confirmed = after.confirmed.filter((day) => {
     const ids = idsOf(after, day);
-    return ids !== undefined && ids === idsOf(before, day);
+    // 일정이 아직 없던 여행의 날은 빈 날이었다
+    return ids !== undefined && ids === (idsOf(before, day) ?? '');
   });
   return confirmed.length === after.confirmed.length ? after : { ...after, confirmed };
 }
