@@ -664,7 +664,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                   ))}
                 </ul>
               )}
-              {inspecting && (
+              {inspecting && (issues.length > 0 || problems.length === 0) && (
                 <ul className={clsx(styles.issues, { [styles.clean]: !issues.length && !problems.length })}>
                   {issues.map((issue) => (
                     <li key={issue}>{issue}</li>
