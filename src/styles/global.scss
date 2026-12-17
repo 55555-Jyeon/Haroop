@@ -123,3 +123,40 @@ select {
   outline: 2px solid $primary;
   outline-offset: 2px;
 }
+
+// 스크롤바: 바탕색과 위아래 화살표 없이 얇은 손잡이만
+$thumb: tint($border-strong, 55%);
+
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: $thumb;
+    border-radius: 999px;
+
+    &:hover {
+      background: $border-strong;
+    }
+  }
+}
+
+// 위 선택자를 모르는 브라우저(Firefox). 함께 쓰면 크롬이 위 모양을 무시해서 나눠 둔다
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #{$thumb} transparent;
+  }
+}

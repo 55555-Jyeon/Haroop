@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import clsx from 'clsx';
 import { dayDate, dayName } from '../../lib/dayLabel';
 import { dayColor } from '../../lib/mapLayers';
@@ -16,8 +16,47 @@ interface DayTabsProps {
 
 /** 전체 / Day n 고르기. 일정 목록과 지도가 함께 따른다 */
 export function DayTabs({ days, value, label, startDate, onChange }: DayTabsProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  /** 왼쪽·오른쪽에 가려진 탭이 있는지 */
+  const [more, setMore] = useState({ left: false, right: false });
+
+  useEffect(
+    function watchOverflow() {
+      const el = ref.current;
+      if (!el) return;
+      const update = () => {
+        const left = el.scrollLeft > 1;
+        const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+        setMore((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+      };
+      // 스크롤바가 없으니 마우스 휠로도 옆으로 넘긴다. 끝에 닿으면 화면 스크롤에 넘긴다
+      const wheel = (event: WheelEvent) => {
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        const before = el.scrollLeft;
+        el.scrollLeft += event.deltaY;
+        if (el.scrollLeft !== before) event.preventDefault();
+      };
+      update();
+      el.addEventListener('scroll', update, { passive: true });
+      el.addEventListener('wheel', wheel, { passive: false });
+      const observer = new ResizeObserver(update);
+      observer.observe(el);
+      return () => {
+        el.removeEventListener('scroll', update);
+        el.removeEventListener('wheel', wheel);
+        observer.disconnect();
+      };
+    },
+    [days.length],
+  );
+
   return (
-    <div className={styles.tabs} role="radiogroup" aria-label={label}>
+    <div
+      ref={ref}
+      className={clsx(styles.tabs, { [styles.moreLeft]: more.left, [styles.moreRight]: more.right })}
+      role="radiogroup"
+      aria-label={label}
+    >
       <button
         type="button"
         role="radio"

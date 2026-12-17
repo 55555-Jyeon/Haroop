@@ -6,12 +6,29 @@
   // 일차가 많아도 한 줄로 두고 옆으로 밀어 본다
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
+  // 스크롤바 대신, 더 있는 쪽 끝을 흐리게 해서 알려 준다
+  scrollbar-width: none;
+  --fade-left: 0px;
+  --fade-right: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-left),
+    #000 calc(100% - var(--fade-right)),
+    transparent
+  );
 
-  // 손가락으로 미는 화면에서는 스크롤바를 숨긴다
-  @media (pointer: coarse) {
-    scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
+}
+
+.moreLeft {
+  --fade-left: 1.5rem;
+}
+
+.moreRight {
+  --fade-right: 1.5rem;
 }
 
 .chip {
