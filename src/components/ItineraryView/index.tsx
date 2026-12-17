@@ -262,7 +262,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const autoModeOf = (dayIndex: number, stops: Stop[], from: Place, to: Place) => {
     const at = stops.findIndex((s) => s.place.id === from.id);
     const adjacent = stops[at + 1]?.place.id === to.id;
-    if (isCarLeg(tours?.[itinerary.days[dayIndex].day], to)) return 'driving';
+    if (isCarLeg(tours?.[itinerary.days[dayIndex].day], from, to)) return 'driving';
     return plannedMode(from, to, mode, {
       noTransit: noTransit?.[transitKey(from.id, to.id)],
       walkRoute: adjacent ? itinerary.travel?.walking?.[dayIndex]?.[at] : undefined,
@@ -338,7 +338,7 @@ export function ItineraryView(props: ItineraryViewProps) {
             .concat(toAirport(day))
             .filter(([from, to]) => {
               const key = transitKey(from.id, to.id);
-              if (isCarLeg(current?.tours?.[day.day], to)) return false;
+              if (isCarLeg(current?.tours?.[day.day], from, to)) return false;
               if ((current?.legModes?.[key] ?? mode) !== 'transit' || current?.noTransit?.[key]) return false;
               return current?.transitMinutes?.[key] === undefined && !autoAsked.has(`${folderId}:${key}`);
             });
@@ -526,6 +526,10 @@ export function ItineraryView(props: ItineraryViewProps) {
               visits,
               travel: (from, to) => {
                 const { minutes, source } = timeOf(from, to);
+                // 투어에서 돌아오는 시간은 투어 시간에 들어 있다. 공항은 비행기 시간이 걸려 있어 그대로 센다
+                if (from.inTour && !to.inTour && !isAirport(to) && isCarLeg(tour, from, to)) {
+                  return { minutes: 0, estimated: false };
+                }
                 return { minutes, estimated: source === 'walk' || source === 'estimate' };
               },
             });

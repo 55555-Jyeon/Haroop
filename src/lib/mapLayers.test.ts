@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildMapLayers, onlyDay, statusColor, PLAN_COLOR, LODGING_COLOR, UNASSIGNED_COLOR } from './mapLayers';
 import type { Itinerary, Place } from '../types';
@@ -16,6 +17,13 @@ const itinerary: Itinerary = {
 };
 
 describe('statusColor', () => {
+  it('global.scss에 있는 색 이름만 쓴다', () => {
+    const scss = readFileSync('src/styles/global.scss', 'utf-8');
+    for (const color of [PLAN_COLOR, statusColor('error'), statusColor('warn'), UNASSIGNED_COLOR, LODGING_COLOR]) {
+      expect(scss).toContain(`${color.slice(4, -1)}:`);
+    }
+  });
+
   it('문제가 없으면 테마 색, 오류와 점검 항목은 다른 색이다', () => {
     expect(statusColor()).toBe(PLAN_COLOR);
     expect(statusColor('error')).not.toBe(statusColor('warn'));

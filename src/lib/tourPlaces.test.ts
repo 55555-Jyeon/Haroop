@@ -29,10 +29,12 @@ describe('투어 안의 장소', () => {
 
   it('투어는 차량으로, 자유 일정은 평소 수단으로 간다', () => {
     const inside = place('a', { inTour: true });
-    expect(isCarLeg(tour, inside)).toBe(true);
-    expect(isCarLeg({ ...tour, kind: 'free' }, inside)).toBe(false);
-    expect(isCarLeg(tour, place('n'))).toBe(false);
-    expect(isCarLeg(undefined, inside)).toBe(false);
+    expect(isCarLeg(tour, place('n'), inside)).toBe(true);
+    // 투어에서 돌아오는 구간도 차량이다
+    expect(isCarLeg(tour, inside, place('n'))).toBe(true);
+    expect(isCarLeg({ ...tour, kind: 'free' }, inside, inside)).toBe(false);
+    expect(isCarLeg(tour, place('n'), place('m'))).toBe(false);
+    expect(isCarLeg(undefined, inside, inside)).toBe(false);
   });
 
   it('투어 뒤의 일정은 투어가 끝난 뒤에 시작한다', () => {

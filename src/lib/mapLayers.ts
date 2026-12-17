@@ -3,7 +3,7 @@ import { dayEnds } from './itinerary';
 import type { DayRoutePathType, Itinerary, Place } from '../types';
 
 /** 문제 없는 일정의 색. 날짜는 색이 아니라 마커의 '일차-순서'로 구분한다 */
-export const PLAN_COLOR = 'var(--primary)';
+export const PLAN_COLOR = 'var(--key)';
 /** 일정이 없을 때 장소 표시 색 */
 export const UNASSIGNED_COLOR = 'var(--text-muted)';
 /** 숙소 표시 색 (src/styles/_tokens.scss $lodging과 맞춤) */

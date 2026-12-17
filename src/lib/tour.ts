@@ -14,8 +14,9 @@ export function tourProblem({ name, start, end }: TourType): string | null {
   return to > from ? null : '끝 시각은 시작 시각보다 뒤여야 해요.';
 }
 
-/** 그곳으로 가는 구간이 투어 차량 이동인지 */
-export const isCarLeg = (tour: TourType | undefined, to: Place) => Boolean(tour && tour.kind !== 'free' && to.inTour);
+/** 투어 차량으로 다니는 구간인지. 안에 넣은 곳을 오가면 차량이다 */
+export const isCarLeg = (tour: TourType | undefined, from: Place, to: Place) =>
+  Boolean(tour && tour.kind !== 'free' && (from.inTour || to.inTour));
 
 /** 직접 입력한 일정이 끝나는 시각(분). 시각을 비운 하루 전체 일정이면 없다 */
 export const tourEnd = (tour: TourType) => parseClock(tour.end);
