@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { TriangleAlert } from 'lucide-react';
+import { Check, TriangleAlert } from 'lucide-react';
 import { dayDate, dayName } from '../../lib/dayLabel';
 import type { DayStatusType } from '../../lib/dayCheck';
 import styles from './style.module.scss';
@@ -14,11 +14,13 @@ interface DayTabsProps {
   startDate?: string;
   /** 문제가 있는 날 */
   statuses?: Partial<Record<number, DayStatusType>>;
+  /** 확정한 날 */
+  confirmed?: number[];
   onChange: (day: number | null) => void;
 }
 
 /** 전체 / Day n 고르기. 일정 목록과 지도가 함께 따른다 */
-export function DayTabs({ days, value, label, startDate, statuses = {}, onChange }: DayTabsProps) {
+export function DayTabs({ days, value, label, startDate, statuses = {}, confirmed = [], onChange }: DayTabsProps) {
   const ref = useRef<HTMLDivElement>(null);
   /** 왼쪽·오른쪽에 가려진 탭이 있는지 */
   const [more, setMore] = useState({ left: false, right: false });
@@ -83,6 +85,7 @@ export function DayTabs({ days, value, label, startDate, statuses = {}, onChange
           title={dayDate(startDate, day) || undefined}
           onClick={() => onChange(value === day ? null : day)}
         >
+          {confirmed.includes(day) && <Check size={13} aria-label="확정" />}
           {statuses[day] && (
             <TriangleAlert size={13} aria-label={statuses[day] === 'error' ? '문제 있음' : '확인 필요'} />
           )}

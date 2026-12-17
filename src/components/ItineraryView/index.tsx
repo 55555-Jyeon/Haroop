@@ -27,6 +27,7 @@ import {
   X,
   SearchCheck,
   TriangleAlert,
+  CheckCheck,
 } from 'lucide-react';
 import { isAirport, legMode, requestDayTravel } from '../../lib/airportLegs';
 import { dayEnds } from '../../lib/itinerary';
@@ -34,6 +35,8 @@ import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { haversineKm } from '../../lib/geo';
+import { leaveForArrival } from '../../lib/confirm';
+import { TimeInput } from '../TimeInput';
 import { afterTour, isCarLeg, tourEnd } from '../../lib/tour';
 import { TourCard } from './TourCard';
 import { fitToDeparture } from '../../lib/fitFlight';
@@ -145,6 +148,8 @@ export function ItineraryView(props: ItineraryViewProps) {
   const setDayStart = usePlaceStore((s) => s.setDayStart);
   const dayBreakfast = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayBreakfast);
   const tours = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.tours);
+  const confirmed = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.confirmed) ?? [];
+  const setConfirmed = usePlaceStore((s) => s.setConfirmed);
   /** 일정 전체 점검을 켰는지. 켜야 노란 표시가 보인다 */
   const [inspecting, setInspecting] = useState(false);
   const [returnBy, setReturnBy] = useReturnBy();
@@ -216,7 +221,7 @@ export function ItineraryView(props: ItineraryViewProps) {
     return !stopped;
   };
 
-  const mealGap = (day: number, meal: MealType, time?: { arrive: number; leave: number }) => (
+  const mealGap = (day: number, meal: MealType, time: { arrive: number; leave: number } | undefined, editable: boolean) => (
     <li key={`gap-${meal}`} className={styles.gap}>
       <Utensils size={15} />
       <span>
@@ -227,12 +232,12 @@ export function ItineraryView(props: ItineraryViewProps) {
           </em>
         )}
       </span>
-      {editing && (
+      {editable && (
         <button type="button" onClick={() => setAdding({ day, meal })}>
           식당 정하기
         </button>
       )}
-      {editing && (
+      {editable && (
         <Alternatives
           label="추천 식당"
           places={(spares ?? []).filter((p) => p.slot === meal)}
@@ -245,7 +250,14 @@ export function ItineraryView(props: ItineraryViewProps) {
   );
 
   const byId = new Map(places.map((p) => [p.id, p]));
-  const dayNumbers = itinerary.days.map((d) => d.day);
+  // 확정한 날로는 옮기지 않는다
+  const dayNumbers = itinerary.days.map((d) => d.day).filter((day) => !confirmed.includes(day));
+  /** 빨강이 아닌 날을 모두 확정한다 */
+  const confirmAll = () =>
+    setConfirmed(
+      folderId,
+      itinerary.days.map((d) => d.day).filter((day) => statusRef.current[day] !== 'error'),
+    );
   const stopsOf = (day: Itinerary['days'][number]) =>
     toStops(
       day.placeIds.flatMap((id) => byId.get(id) ?? []),
@@ -439,6 +451,11 @@ export function ItineraryView(props: ItineraryViewProps) {
         >
           <SearchCheck size={15} /> {inspecting ? '점검 닫기' : '일정 전체 점검'}
         </button>
+        {canEdit && (
+          <button type="button" className={styles.editButton} onClick={confirmAll}>
+            <CheckCheck size={15} /> 전체 확정
+          </button>
+        )}
         {inspecting && (
           <label className={styles.returnBy}>
             귀가 목표
@@ -478,6 +495,8 @@ export function ItineraryView(props: ItineraryViewProps) {
       >
       <ol className={styles.days}>
         {itinerary.days.map((day, dayIndex) => {
+          const locked = confirmed.includes(day.day);
+          const dayEditing = editing && !locked;
           const planned = day.placeIds.map((id) => byId.get(id)).filter((p): p is Place => Boolean(p));
           const ends = dayEnds(day, itinerary.lodging);
           /** 이동 수단·도로 시간은 저장된 순서를 기준으로 찾는다 */
@@ -602,6 +621,7 @@ export function ItineraryView(props: ItineraryViewProps) {
           const last = stops[stops.length - 1];
           const endPlace = last?.key === 'end' ? last.place : undefined;
           const endTime = endPlace ? times.end : undefined;
+          const lastVisit = [...stops].reverse().find((s) => s.order !== null && times[s.key]);
           const problems = fatalProblems({
             airportAt: endPlace && isAirport(endPlace) ? endTime?.arrive : undefined,
             departure,
@@ -643,7 +663,7 @@ export function ItineraryView(props: ItineraryViewProps) {
             <DroppableDay
               key={day.day}
               day={day.day}
-              disabled={byKeyboard && route.length > 0}
+              disabled={locked || (byKeyboard && route.length > 0)}
               className={clsx(styles.day, {
                 [styles.errorDay]: status === 'error',
                 [styles.warnDay]: status === 'warn',
@@ -653,6 +673,11 @@ export function ItineraryView(props: ItineraryViewProps) {
                 <div>
                   <span className={styles.dayLabel}>{dayName(day.day)}</span>
                   {dayDate(startDate, day.day) && <span className={styles.dayDate}>{dayDate(startDate, day.day)}</span>}
+                  {locked && (
+                    <span className={styles.confirmed}>
+                      <Check size={12} /> 확정
+                    </span>
+                  )}
                   {day.theme && <span className={styles.theme}>{day.theme}</span>}
                 </div>
                 <span className={styles.total}>
@@ -688,7 +713,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                 </ul>
               )}
 
-              {editing && (
+              {dayEditing && (
                 <details className={styles.daySettings}>
                   <summary>
                     <SlidersHorizontal size={14} /> 하루 설정
@@ -716,7 +741,7 @@ export function ItineraryView(props: ItineraryViewProps) {
 
               <TourCard
                 tour={tour}
-                editing={editing}
+                editing={dayEditing}
                 lodging={itinerary.lodging}
                 city={city}
                 onChange={(value) => setTour(folderId, day.day, value)}
@@ -781,6 +806,21 @@ export function ItineraryView(props: ItineraryViewProps) {
                           </span>
                         )}
                         {!isAnchor && place.note && <span className={styles.stopNote}>{place.note}</span>}
+                        {dayEditing && stop.key === 'end' && !isAirport(place) && times.end && lastVisit && (
+                          <span className={styles.arrival}>
+                            도착 시각 바꾸기
+                            <TimeInput
+                              label="숙소 도착 시각"
+                              value={formatClock(times.end.arrive).slice(-5)}
+                              onChange={(value) => {
+                                const target = parseClock(value);
+                                if (target === undefined) return;
+                                const leave = leaveForArrival(times[lastVisit.key], times.end.arrive, target);
+                                setVisit(folderId, lastVisit.place.id, { leave, stay: undefined });
+                              }}
+                            />
+                          </span>
+                        )}
                         {isAnchor && times[stop.key] && (
                           <span className={styles.anchorTime}>
                             {formatClock(times[stop.key].arrive)} {stop.key === 'start' ? '출발' : '도착 예정'}
@@ -791,10 +831,10 @@ export function ItineraryView(props: ItineraryViewProps) {
                             name={place.name}
                             time={times[stop.key]}
                             visit={visits?.[place.id]}
-                            onChange={editing ? (patch) => setVisit(folderId, place.id, patch) : undefined}
+                            onChange={dayEditing ? (patch) => setVisit(folderId, place.id, patch) : undefined}
                           />
                         )}
-                        {editing && !isAnchor && (
+                        {dayEditing && !isAnchor && (
                           <Alternatives
                             label={isMeal(place.slot) ? `다른 ${SLOT_LABELS[place.slot]} 식당` : `다른 ${place.category}`}
                             places={alternativesFor(spares, place)}
@@ -809,7 +849,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                             }
                           />
                         )}
-                        {editing && !isAnchor && isMeal(place.slot) && (
+                        {dayEditing && !isAnchor && isMeal(place.slot) && (
                           <button
                             type="button"
                             className={styles.addToDay}
@@ -834,7 +874,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                             ))}
                           </span>
                         )}
-                        {editing && !isAnchor && (
+                        {dayEditing && !isAnchor && (
                           <span className={styles.stopActions}>
                             <PlaceActions folderId={folderId} place={place} />
                             <MoveMenu
@@ -860,7 +900,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                                 ? ` · ${formatKm(time.route.distanceM / 1000)}`
                                 : ` · 직선 ${formatKm(straightKm[i] ?? 0)}`)}
                           </span>
-                          {editing && (
+                          {dayEditing && (
                             <>
                               <select
                                 className={styles.legMode}
@@ -915,7 +955,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                   );
                   return (
                     <Fragment key={stop.key}>
-                      {before.map((gap) => mealGap(day.day, gap.meal, times[`gap-${gap.meal}`]))}
+                      {before.map((gap) => mealGap(day.day, gap.meal, times[`gap-${gap.meal}`], dayEditing))}
                       {stop.order === null ? (
                         <li className={styles.stop}>{body}</li>
                       ) : (
@@ -924,7 +964,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                           name={place.name}
                           day={day.day}
                           index={stop.order - 1}
-                          disabled={!editing}
+                          disabled={!dayEditing}
                           className={clsx({
                             [styles.mealStop]: isMeal(place.slot),
                             [styles.tourStop]: tour && place.inTour,
@@ -939,9 +979,29 @@ export function ItineraryView(props: ItineraryViewProps) {
                 {/* 앞의 장소가 끝이거나 장소가 없는 날의 남은 끼니 */}
                 {gaps
                   .filter((gap) => gap.index === visitCount && !stops.some((s) => s.key === 'end'))
-                  .map((gap) => mealGap(day.day, gap.meal, times[`gap-${gap.meal}`]))}
+                  .map((gap) => mealGap(day.day, gap.meal, times[`gap-${gap.meal}`], dayEditing))}
               </ol>
               </SortableContext>
+
+              {canEdit &&
+                (locked ? (
+                  <button
+                    type="button"
+                    className={styles.confirmButton}
+                    onClick={() => setConfirmed(folderId, confirmed.filter((d) => d !== day.day))}
+                  >
+                    확정 해제
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.confirmButton}
+                    disabled={problems.length > 0}
+                    onClick={() => setConfirmed(folderId, [...confirmed, day.day])}
+                  >
+                    <Check size={14} /> {problems.length > 0 ? '문제를 풀어야 확정할 수 있어요' : '이 날 확정'}
+                  </button>
+                ))}
 
               {[
                 { title: '직접 입력한 일정과 겹쳐 뺐어요', list: free.dropped },
@@ -955,7 +1015,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                       {list.map((place) => (
                         <li key={place.id}>
                           <span>{place.name}</span>
-                          {editing && (
+                          {dayEditing && (
                             <MoveMenu
                               placeId={place.id}
                               name={place.name}
@@ -990,7 +1050,7 @@ export function ItineraryView(props: ItineraryViewProps) {
               )}
               {estimated && <p className={styles.estimated}>'약'으로 표시한 이동 시간은 직선 거리로 어림했어요.</p>}
 
-              {editing && (
+              {dayEditing && (
                 <button type="button" className={styles.addToDay} onClick={() => setAdding({ day: day.day })}>
                   <Plus size={15} /> 일정 추가
                 </button>

@@ -1,3 +1,4 @@
+import { keepConfirmed } from '../lib/confirm';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TravelModeType } from '../lib/googleMaps';
@@ -76,6 +77,8 @@ interface PlaceStore {
   setLodgingAlias: (folderId: string, alias: string) => void;
   /** 그날의 일일 투어. null이면 뺀다 */
   setTour: (folderId: string, day: number, tour: TourType | null) => void;
+  /** 확정한 일차를 통째로 바꾼다 */
+  setConfirmed: (folderId: string, days: number[]) => void;
   setItinerary: (folderId: string, itinerary: Itinerary | null) => void;
   /** 받아 온 이동 시간·도로 경로를 저장. 그 사이 일정이 바뀌었으면(createdAt 불일치) 버린다 */
   setTravelTimes: (
@@ -121,7 +124,10 @@ const editFolder = (
   state: { folders: Folder[]; readOnlyIds: string[] },
   id: string,
   update: (folder: Folder) => Folder,
-) => (state.readOnlyIds.includes(id) ? state.folders : updateFolder(state.folders, id, update));
+) =>
+  state.readOnlyIds.includes(id)
+    ? state.folders
+    : updateFolder(state.folders, id, (folder) => keepConfirmed(folder, update(folder)));
 
 /** 버전 1은 공항 구간도 도보로 받았다. 그런 일정의 도보 시간·경로를 지워 다시 받게 한다 */
 export function dropAirportWalking(folders: Folder[]): Folder[] {
@@ -357,6 +363,9 @@ export const usePlaceStore = create<PlaceStore>()(
         })),
 
       lastRemoved: null,
+
+      setConfirmed: (folderId, confirmed) =>
+        set((state) => ({ folders: editFolder(state, folderId, (folder) => ({ ...folder, confirmed })) })),
 
       setTour: (folderId, day, tour) =>
         set((state) => ({

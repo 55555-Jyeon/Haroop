@@ -62,7 +62,8 @@ export function Planner({ folder, focusDay, onStatusChange }: PlannerProps) {
   const selectedDays = tripDays || Math.min(dayCount, maxSelectableDays);
 
   const handleRecommend = async () => {
-    if (folder.itinerary?.manual && !window.confirm('손으로 옮긴 순서가 사라져요. 일정을 다시 짤까요?')) return;
+    const losing = folder.confirmed?.length ? '확정한 날도 풀려요. ' : '';
+    if ((folder.itinerary?.manual || losing) && !window.confirm(`${losing}손으로 옮긴 순서가 사라져요. 일정을 다시 짤까요?`)) return;
     const { id: folderId, places, name, country } = folder;
     const lodging = folder.lodging ?? undefined;
     const plans = folder.trip && buildDayPlans(folder.trip, places.length, lodging);

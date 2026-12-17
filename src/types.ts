@@ -143,6 +143,8 @@ export interface TourType {
 export interface Folder {
   /** 일차(1부터)별 일일 투어 */
   tours?: Record<number, TourType>;
+  /** 확정한 일차 */
+  confirmed?: number[];
   id: string;
   name: string;
   country: string;
