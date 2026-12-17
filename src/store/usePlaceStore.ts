@@ -163,7 +163,7 @@ export const usePlaceStore = create<PlaceStore>()(
               ? folder
               : reroute({
                   ...folder,
-                  places: [...folder.places, place],
+                  places: [...folder.places, { ...place, byHand: true }],
                   ...(folder.spares ? { spares: without(folder.spares, place.id) } : {}),
                   ...(folder.excluded ? { excluded: without(folder.excluded, place.id) } : {}),
                 }),

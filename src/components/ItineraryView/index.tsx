@@ -17,6 +17,8 @@ import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
+import { haversineKm } from '../../lib/geo';
+import { fitToDeparture } from '../../lib/fitFlight';
 import { buildSchedule, formatClock, parseClock, WALK_LIMIT_MIN, type ScheduleItemType } from '../../lib/schedule';
 import { legTime, plannedMode } from '../../lib/legs';
 import { transitKey } from '../../lib/transit';
@@ -99,6 +101,9 @@ function toStops(route: Place[], { start, end }: { start?: Place; end?: Place })
 /** 화면 낭독기에 읽어 주는 안내 */
 const DRAG_INSTRUCTIONS =
   '스페이스나 엔터를 눌러 잡고, 방향키로 옮긴 뒤 다시 눌러 놓으세요. 취소하려면 Esc를 누르세요.';
+
+/** 비행기 출발 몇 분 전에 공항에 있어야 하는지 */
+const AIRPORT_LEAD_MIN = 120;
 
 /** 하루에 이보다 많으면 빡빡하다고 알려 준다 */
 const CROWDED_PLACES = 6;
@@ -218,6 +223,13 @@ export function ItineraryView(props: ItineraryViewProps) {
       day.placeIds.flatMap((id) => byId.get(id) ?? []),
       dayEnds(day, itinerary.lodging),
     );
+  /** 마지막 날의 각 장소에서 출발 공항까지. 바로 앞 장소는 이미 순서 구간에 있다 */
+  const toAirport = (day: Itinerary['days'][number]): [Place, Place][] => {
+    const stops = stopsOf(day);
+    const airport = stops[stops.length - 1];
+    if (day !== itinerary.days[itinerary.days.length - 1] || airport?.key !== 'end' || !isAirport(airport.place)) return [];
+    return stops.slice(0, -2).filter((s) => s.order !== null).map((s) => [s.place, airport.place]);
+  };
   /** 따로 고르지 않았을 때의 이동 수단. 대중교통이 없는 구간은 도보나 택시가 된다 */
   const autoModeOf = (dayIndex: number, stops: Stop[], from: Place, to: Place) => {
     const at = stops.findIndex((s) => s.place.id === from.id);
@@ -293,6 +305,8 @@ export function ItineraryView(props: ItineraryViewProps) {
           const legs = points
             .slice(1)
             .map((to, i): [Place, Place] => [points[i], to])
+            // 돌아가는 날은 장소를 덜어 낼 수 있어, 어느 곳에서든 공항까지의 시간을 받아 둔다
+            .concat(toAirport(day))
             .filter(([from, to]) => {
               const key = transitKey(from.id, to.id);
               if ((current?.legModes?.[key] ?? mode) !== 'transit' || current?.noTransit?.[key]) return false;
@@ -412,45 +426,84 @@ export function ItineraryView(props: ItineraryViewProps) {
       <ol className={styles.days}>
         {itinerary.days.map((day, dayIndex) => {
           if (focusDay !== null && day.day !== focusDay) return null;
-          const route = day.placeIds.map((id) => byId.get(id)).filter((p): p is Place => Boolean(p));
-          const visitCount = route.length;
-          const sightCount = route.filter((p) => !isMeal(p.slot)).length;
-          const mealCount = visitCount - sightCount;
-          const gaps = mealGaps(route, mealsFor(trip, dayIndex, prefs, dayBreakfast?.[day.day]));
-          const marked = route.some((p) => visits?.[p.id]?.done);
-          const visited = route.filter((p) => visits?.[p.id]?.done === 'visited').length;
+          const planned = day.placeIds.map((id) => byId.get(id)).filter((p): p is Place => Boolean(p));
           const ends = dayEnds(day, itinerary.lodging);
-          const stops = toStops(route, ends);
-          // 직선 거리도 화면 순서(시작점 → … → 끝점)에 맞춘다 (받아 온 이동 시간 구간과 같은 순서)
-          const straightKm = [
-            ...(ends.start ? [day.fromLodgingKm ?? 0] : []),
-            ...day.legKm,
-            ...(ends.end ? [day.toLodgingKm ?? 0] : []),
-          ];
-          // 도보에서 공항 구간은 차량이라, 하루 전체 도보 링크에서는 공항을 뺀다
-          const hasDrivingLeg = mode === 'walking' && stops.some((s) => isAirport(s.place));
-          const mapStops = stops.map((s) => s.place).filter((p) => !hasDrivingLeg || !isAirport(p));
-          const mapUrl = buildDirectionsUrl(mapStops, mode);
-
+          /** 이동 수단·도로 시간은 저장된 순서를 기준으로 찾는다 */
+          const plannedStops = toStops(planned, ends);
           // 두 장소 사이의 이동 시간. 받아 온 도로 시간은 일정 순서의 이웃한 구간에만 있다
           const timeOf = (from: Place, to: Place) => {
-            const selected = modeOf(dayIndex, stops, from, to);
+            const selected = modeOf(dayIndex, plannedStops, from, to);
             const key = transitKey(from.id, to.id);
-            const at = stops.findIndex((s) => s.place.id === from.id);
-            const adjacent = stops[at + 1]?.place.id === to.id;
+            const at = plannedStops.findIndex((s) => s.place.id === from.id);
+            const adjacent = plannedStops[at + 1]?.place.id === to.id;
             const route =
               selected !== 'transit' && adjacent ? itinerary.travel?.[selected]?.[dayIndex]?.[at] : undefined;
             const effective = legMode(selected, from, to);
             const saved = effective === 'transit' ? transitMinutes?.[key] : legMinutes?.[`${effective}:${key}`];
             return { ...legTime(from, to, selected, { saved, route, limit: walkLimit }), route };
           };
+          const dayStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
+          /** 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼워 시각을 계산한다 */
+          const scheduleOf = (route: Place[], meals: MealType[]) => {
+            const stops = toStops(route, ends);
+            const gaps = mealGaps(route, meals);
+            const items: ScheduleItemType[] = stops.map((s) => ({
+              kind: 'place',
+              key: s.key,
+              place: s.place,
+              anchor: s.order === null,
+            }));
+            const firstVisit = stops.length && stops[0].order === null ? 1 : 0;
+            [...gaps].reverse().forEach((gap) => {
+              const at = route.length ? firstVisit + gap.index : 0;
+              items.splice(at, 0, { kind: 'gap', key: `gap-${gap.meal}`, meal: gap.meal });
+            });
+            const schedule = buildSchedule(items, {
+              start: dayStart,
+              visits,
+              travel: (from, to) => {
+                const { minutes, source } = timeOf(from, to);
+                return { minutes, estimated: source === 'walk' || source === 'estimate' };
+              },
+            });
+            return { stops, gaps, ...schedule };
+          };
+          const departure = dayIndex === itinerary.days.length - 1 ? parseClock(trip?.departureTime ?? '') : undefined;
+          const meals = mealsFor(trip, dayIndex, prefs, dayBreakfast?.[day.day]);
+          // 하루 시작이나 머문 시간을 직접 정한 날은 덜어 내지 않고 알려 주기만 한다
+          const tuned =
+            dayStarts?.[day.day] !== undefined ||
+            planned.some((p) => visits?.[p.id]?.stay !== undefined || visits?.[p.id]?.leave !== undefined);
+          // 돌아가는 날은 출발 2시간 전에 공항에 닿도록 AI가 넣은 곳을 덜어 낸다
+          const fit =
+            departure === undefined || tuned
+              ? { route: planned, meals, dropped: [] as Place[] }
+              : fitToDeparture(
+                  planned,
+                  meals,
+                  (r, m) => (ends.end && isAirport(ends.end) ? scheduleOf(r, m).times.end?.arrive : undefined),
+                  departure - AIRPORT_LEAD_MIN,
+                );
+          const { route, dropped } = fit;
+          const marked = route.some((p) => visits?.[p.id]?.done);
+          const visited = route.filter((p) => visits?.[p.id]?.done === 'visited').length;
+          const visitCount = route.length;
+          const sightCount = route.filter((p) => !isMeal(p.slot)).length;
+          const mealCount = visitCount - sightCount;
+          const { stops, gaps, times, estimated } = scheduleOf(route, fit.meals);
+          // 직선 거리도 화면 순서(시작점 → … → 끝점)에 맞춘다 (받아 온 이동 시간 구간과 같은 순서)
+          const straightKm = stops.slice(1).map((s, i) => haversineKm(stops[i].place, s.place));
+          // 도보에서 공항 구간은 차량이라, 하루 전체 도보 링크에서는 공항을 뺀다
+          const hasDrivingLeg = mode === 'walking' && stops.some((s) => isAirport(s.place));
+          const mapStops = stops.map((s) => s.place).filter((p) => !hasDrivingLeg || !isAirport(p));
+          const mapUrl = buildDirectionsUrl(mapStops, mode);
           const stopTimes = stops.slice(1).map((s, i) => timeOf(stops[i].place, s.place));
           const emptyLegs = stops
               .slice(1)
               .map((s, i): [Place, Place] => [stops[i].place, s.place])
               .filter(
                 ([from, to]) =>
-                  modeOf(dayIndex, stops, from, to) === 'transit' &&
+                  modeOf(dayIndex, plannedStops, from, to) === 'transit' &&
                   transitMinutes?.[transitKey(from.id, to.id)] === undefined,
               );
           const rough = stopTimes.some((t) => t.source === 'walk' || t.source === 'estimate');
@@ -459,7 +512,7 @@ export function ItineraryView(props: ItineraryViewProps) {
           const names = new Set(
             stops.slice(1).map((s, i) => {
               const from = stops[i].place;
-              const selected = modeOf(dayIndex, stops, from, s.place);
+              const selected = modeOf(dayIndex, plannedStops, from, s.place);
               const key = transitKey(from.id, s.place.id);
               const taxi = mode === 'transit' && !legModes?.[key] && noTransit?.[key] && selected === 'driving';
               return taxi ? '택시' : MODE_LABEL[selected];
@@ -476,33 +529,11 @@ export function ItineraryView(props: ItineraryViewProps) {
             ? `${dayModeLabel} ${rough ? '약 ' : ''}${formatDuration(totalMinutes * 60)}`
             : `직선 ${formatKm(day.totalKm)}`;
 
-          // 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼운다
-          const items: ScheduleItemType[] = stops.map((s) => ({
-            kind: 'place',
-            key: s.key,
-            place: s.place,
-            anchor: s.order === null,
-          }));
-          const firstVisit = stops.length && stops[0].order === null ? 1 : 0;
-          [...gaps].reverse().forEach((gap) => {
-            const at = route.length ? firstVisit + gap.index : 0;
-            items.splice(at, 0, { kind: 'gap', key: `gap-${gap.meal}`, meal: gap.meal });
-          });
-          const dayStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
-          const { times, estimated } = buildSchedule(items, {
-            start: dayStart,
-            visits,
-            travel: (from, to) => {
-              const { minutes, source } = timeOf(from, to);
-              return { minutes, estimated: source === 'walk' || source === 'estimate' };
-            },
-          });
           const last = stops[stops.length - 1];
           const endPlace = last?.key === 'end' ? last.place : undefined;
           const endTime = endPlace ? times.end : undefined;
-          const departure = dayIndex === itinerary.days.length - 1 ? parseClock(trip?.departureTime ?? '') : undefined;
-          // 출발 2시간 전에는 공항에 있어야 한다
-          const late = Boolean(endTime && departure !== undefined && endTime.arrive > departure - 120);
+          // 직접 넣거나 옮긴 곳 때문에 늦는 경우
+          const late = Boolean(endTime && departure !== undefined && endTime.arrive > departure - AIRPORT_LEAD_MIN);
 
           return (
             <DroppableDay
@@ -581,8 +612,8 @@ export function ItineraryView(props: ItineraryViewProps) {
                   const next = stops[i + 1]?.place;
                   const time = stopTimes[i];
                   const legKey = next ? transitKey(place.id, next.id) : '';
-                  const autoMode = next ? autoModeOf(dayIndex, stops, place, next) : mode;
-                  const nextMode = next ? legMode(modeOf(dayIndex, stops, place, next), place, next) : mode;
+                  const autoMode = next ? autoModeOf(dayIndex, plannedStops, place, next) : mode;
+                  const nextMode = next ? legMode(modeOf(dayIndex, plannedStops, place, next), place, next) : mode;
                   // 대중교통이 없어 대신 정해 준 구간
                   const fallback = mode === 'transit' && !legModes?.[legKey] && Boolean(noTransit?.[legKey]);
                   const taxi = fallback && nextMode === 'driving';
@@ -776,6 +807,29 @@ export function ItineraryView(props: ItineraryViewProps) {
               </ol>
               </SortableContext>
 
+              {dropped.length > 0 && (
+                <div className={styles.dropped} role="status">
+                  <p>비행기 시간에 맞추려고 뺐어요</p>
+                  <ul>
+                    {dropped.map((place) => (
+                      <li key={place.id}>
+                        <span>{place.name}</span>
+                        {editing && (
+                          <MoveMenu
+                            placeId={place.id}
+                            name={place.name}
+                            day={day.day}
+                            index={planned.indexOf(place)}
+                            count={planned.length}
+                            days={dayNumbers}
+                            onMove={(toDay, toIndex) => movePlaceInPlan(folderId, place.id, toDay, toIndex)}
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {endPlace && endTime && (
                 <p className={clsx(styles.dayEnd, { [styles.late]: late })}>
                   {isAirport(endPlace) ? '공항' : '숙소'} 도착 예정{' '}

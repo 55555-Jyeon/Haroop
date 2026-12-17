@@ -11,6 +11,8 @@ export interface Place {
   localName?: string;
   /** 별칭을 붙인 경우(지금은 숙소만)의 원래 이름. 외부 검색은 이 이름으로 한다 */
   officialName?: string;
+  /** 사용자가 직접 넣거나 다른 날로 옮긴 곳. 비행기 시간에 맞출 때 자동으로 빼지 않는다 */
+  byHand?: boolean;
   /** false면 AI가 골라 넣은 곳이라 다시 추천 때 바뀔 수 있다. 없거나 true면 꼭 가는 곳 */
   pinned?: boolean;
   /** AI가 추천한 이유 한 줄 */

@@ -55,7 +55,10 @@ export function movePlace(folder: Folder, placeId: string, toDay: number, toInde
   const index = Math.max(0, Math.min(toIndex, routes[to].length));
   if (from === to && index === fromIndex) return folder;
   routes[to].splice(index, 0, place);
-  return { ...folder, itinerary: toManual(folder, itinerary, routes, now) };
+  // 다른 날로 옮긴 곳은 사용자가 고른 곳이다
+  const next =
+    from === to ? folder : { ...folder, places: folder.places.map((p) => (p.id === placeId ? { ...p, byHand: true } : p)) };
+  return { ...next, itinerary: toManual(next, itinerary, routes, now) };
 }
 
 /**
@@ -110,7 +113,7 @@ export function addToDay(
   const { slot, ...rest } = folder.places.find((p) => p.id === place.id) ?? place;
   // 장소로 넣으면 식사 표시만 떼고, 다른 시간대는 남긴다
   const nextSlot = meal ?? (isMeal(slot) ? undefined : slot);
-  const added: Place = { ...rest, ...(nextSlot ? { slot: nextSlot } : {}) };
+  const added: Place = { ...rest, byHand: true, ...(nextSlot ? { slot: nextSlot } : {}) };
   const places = folder.places.some((p) => p.id === added.id)
     ? folder.places.map((p) => (p.id === added.id ? added : p))
     : [...folder.places, added];
