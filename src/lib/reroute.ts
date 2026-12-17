@@ -10,7 +10,7 @@ export function planItinerary(folder: Folder, dayCount: number, now = Date.now()
   if (places.length === 0) return null;
   const lodging = folder.lodging ?? undefined;
   const days = trip ? tripDayCount(trip.startDate, trip.endDate) : dayCount;
-  const plans = trip && buildDayPlans(trip, places.length, lodging);
+  const plans = trip && buildDayPlans(trip, places.length, lodging, folder.tours);
   return {
     dayCount: days,
     days: buildItinerary(places, days, lodging, plans),

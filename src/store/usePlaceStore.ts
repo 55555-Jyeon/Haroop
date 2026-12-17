@@ -9,7 +9,7 @@ import { PLACES_KEY, placeStorage } from '../lib/storage';
 import { tripDayCount } from '../lib/trip';
 import { withLodgingAlias } from '../lib/lodging';
 import { isSamePlace } from '../lib/samePlace';
-import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TripInfo, TripPrefs, VisitType } from '../types';
+import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TourType, TripInfo, TripPrefs, VisitType } from '../types';
 
 export type { Folder, Place } from '../types';
 
@@ -67,6 +67,8 @@ interface PlaceStore {
   setLodging: (folderId: string, lodging: Place | null) => void;
   /** 숙소 별칭. 빈 문자열이면 원래 이름으로 */
   setLodgingAlias: (folderId: string, alias: string) => void;
+  /** 그날의 일일 투어. null이면 뺀다 */
+  setTour: (folderId: string, day: number, tour: TourType | null) => void;
   setItinerary: (folderId: string, itinerary: Itinerary | null) => void;
   /** 받아 온 이동 시간·도로 경로를 저장. 그 사이 일정이 바뀌었으면(createdAt 불일치) 버린다 */
   setTravelTimes: (
@@ -346,6 +348,16 @@ export const usePlaceStore = create<PlaceStore>()(
         })),
 
       lastRemoved: null,
+
+      setTour: (folderId, day, tour) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => {
+            const { [day]: _old, ...rest } = folder.tours ?? {};
+            const next = { ...folder, tours: tour ? { ...rest, [day]: tour } : rest };
+            // 장소가 없으면 다시 계산할 것이 없고, 계산하면 빈 일정까지 사라진다
+            return next.places.length ? reroute(next) : next;
+          }),
+        })),
 
       setLodgingAlias: (folderId, alias) =>
         set((state) => ({ folders: editFolder(state, folderId, (folder) => withLodgingAlias(folder, alias)) })),

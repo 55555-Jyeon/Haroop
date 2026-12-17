@@ -18,6 +18,8 @@ import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { haversineKm } from '../../lib/geo';
+import { afterTour, tourEnd } from '../../lib/tour';
+import { TourCard } from './TourCard';
 import { fitToDeparture } from '../../lib/fitFlight';
 import { buildSchedule, formatClock, parseClock, WALK_LIMIT_MIN, type ScheduleItemType } from '../../lib/schedule';
 import { legTime, plannedMode } from '../../lib/legs';
@@ -118,6 +120,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const { folderId, itinerary, places, focusDay, checking, editing, onModeChange } = props;
   const setTravelTimes = usePlaceStore((s) => s.setTravelTimes);
   const movePlaceInPlan = usePlaceStore((s) => s.movePlaceInPlan);
+  const setTour = usePlaceStore((s) => s.setTour);
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
@@ -129,6 +132,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const setVisit = usePlaceStore((s) => s.setVisit);
   const setDayStart = usePlaceStore((s) => s.setDayStart);
   const dayBreakfast = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayBreakfast);
+  const tours = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.tours);
   const setDayBreakfast = usePlaceStore((s) => s.setDayBreakfast);
   const spares = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.spares);
   const addPlaceToDay = usePlaceStore((s) => s.addPlaceToDay);
@@ -442,10 +446,13 @@ export function ItineraryView(props: ItineraryViewProps) {
             const saved = effective === 'transit' ? transitMinutes?.[key] : legMinutes?.[`${effective}:${key}`];
             return { ...legTime(from, to, selected, { saved, route, limit: walkLimit }), route };
           };
-          const dayStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
+          const tour = tours?.[day.day];
+          const usualStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
+          const dayStart = tour ? tourEnd(tour) : usualStart;
           /** 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼워 시각을 계산한다 */
           const scheduleOf = (route: Place[], meals: MealType[]) => {
-            const stops = toStops(route, ends);
+            // 투어가 있는 날은 투어에서 바로 움직이므로 출발 숙소·공항을 두지 않는다
+            const stops = toStops(route, tour ? { end: ends.end } : ends);
             const gaps = mealGaps(route, meals);
             const items: ScheduleItemType[] = stops.map((s) => ({
               kind: 'place',
@@ -469,7 +476,10 @@ export function ItineraryView(props: ItineraryViewProps) {
             return { stops, gaps, ...schedule };
           };
           const departure = dayIndex === itinerary.days.length - 1 ? parseClock(trip?.departureTime ?? '') : undefined;
-          const meals = mealsFor(trip, dayIndex, prefs, dayBreakfast?.[day.day]);
+          const allMeals = mealsFor(trip, dayIndex, prefs, dayBreakfast?.[day.day]);
+          // 투어가 있는 날은 투어가 끝난 뒤의 장소와 끼니만 남긴다
+          const free = tour ? afterTour(planned, allMeals, tour) : { route: planned, meals: allMeals, dropped: [] as Place[] };
+          const meals = free.meals;
           // 하루 시작이나 머문 시간을 직접 정한 날은 덜어 내지 않고 알려 주기만 한다
           const tuned =
             dayStarts?.[day.day] !== undefined ||
@@ -477,9 +487,9 @@ export function ItineraryView(props: ItineraryViewProps) {
           // 돌아가는 날은 출발 2시간 전에 공항에 닿도록 AI가 넣은 곳을 덜어 낸다
           const fit =
             departure === undefined || tuned
-              ? { route: planned, meals, dropped: [] as Place[] }
+              ? { route: free.route, meals, dropped: [] as Place[] }
               : fitToDeparture(
-                  planned,
+                  free.route,
                   meals,
                   (r, m) => (ends.end && isAirport(ends.end) ? scheduleOf(r, m).times.end?.arrive : undefined),
                   departure - AIRPORT_LEAD_MIN,
@@ -551,7 +561,9 @@ export function ItineraryView(props: ItineraryViewProps) {
                 </div>
                 <span className={styles.total}>
                   {route.length === 0
-                    ? '자유 일정'
+                    ? tour
+                      ? '투어 일정'
+                      : '자유 일정'
                     : [
                         sightCount && `${sightCount}곳`,
                         mealCount && `식사 ${mealCount}`,
@@ -589,6 +601,19 @@ export function ItineraryView(props: ItineraryViewProps) {
                   </div>
                 </details>
               )}
+
+              <TourCard
+                tour={tour}
+                editing={editing}
+                lodging={itinerary.lodging}
+                city={city}
+                warning={
+                  tour && departure !== undefined && tourEnd(tour) > departure - AIRPORT_LEAD_MIN
+                    ? '투어가 끝나는 시각이 비행기 시간(2시간 전)보다 늦어요.'
+                    : null
+                }
+                onChange={(value) => setTour(folderId, day.day, value)}
+              />
 
               {loadingDay === day.day && emptyLegs.length > 0 && (
                 <p className={styles.estimated} role="status">
@@ -807,29 +832,34 @@ export function ItineraryView(props: ItineraryViewProps) {
               </ol>
               </SortableContext>
 
-              {dropped.length > 0 && (
-                <div className={styles.dropped} role="status">
-                  <p>비행기 시간에 맞추려고 뺐어요</p>
-                  <ul>
-                    {dropped.map((place) => (
-                      <li key={place.id}>
-                        <span>{place.name}</span>
-                        {editing && (
-                          <MoveMenu
-                            placeId={place.id}
-                            name={place.name}
-                            day={day.day}
-                            index={planned.indexOf(place)}
-                            count={planned.length}
-                            days={dayNumbers}
-                            onMove={(toDay, toIndex) => movePlaceInPlan(folderId, place.id, toDay, toIndex)}
-                          />
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              {[
+                { title: '투어 시간과 겹쳐 뺐어요', list: free.dropped },
+                { title: '비행기 시간에 맞추려고 뺐어요', list: dropped },
+              ]
+                .filter(({ list }) => list.length > 0)
+                .map(({ title, list }) => (
+                  <div key={title} className={styles.dropped} role="status">
+                    <p>{title}</p>
+                    <ul>
+                      {list.map((place) => (
+                        <li key={place.id}>
+                          <span>{place.name}</span>
+                          {editing && (
+                            <MoveMenu
+                              placeId={place.id}
+                              name={place.name}
+                              day={day.day}
+                              index={planned.indexOf(place)}
+                              count={planned.length}
+                              days={dayNumbers}
+                              onMove={(toDay, toIndex) => movePlaceInPlan(folderId, place.id, toDay, toIndex)}
+                            />
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               {endPlace && endTime && (
                 <p className={clsx(styles.dayEnd, { [styles.late]: late })}>
                   {isAirport(endPlace) ? '공항' : '숙소'} 도착 예정{' '}

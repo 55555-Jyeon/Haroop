@@ -124,7 +124,21 @@ export interface VisitType {
   done?: 'visited' | 'skipped';
 }
 
+/** 직접 적어 넣는 일일 투어 */
+export interface TourType {
+  name: string;
+  /** 만나는 시각·끝나는 시각 HH:mm */
+  start: string;
+  end: string;
+  meet?: string;
+  note?: string;
+  /** 투어에 포함된 식사 */
+  meals: ('breakfast' | 'lunch' | 'dinner')[];
+}
+
 export interface Folder {
+  /** 일차(1부터)별 일일 투어 */
+  tours?: Record<number, TourType>;
   id: string;
   name: string;
   country: string;

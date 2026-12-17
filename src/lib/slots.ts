@@ -35,6 +35,9 @@ const SLOT_HOURS: Record<SlotType, { startBy: number; endFrom: number }> = {
   night: { startBy: 21, endFrom: 21 },
 };
 
+/** 그 시간대를 넣으려면 늦어도 시작해야 하는 시각(분) */
+export const slotStartBy = (slot: SlotType) => SLOT_HOURS[slot].startBy * 60;
+
 /** 그날 도착·출발 시각으로 넣을 수 있는 시간대 */
 export function openSlots(trip: TripInfo, day: number, count = tripDayCount(trip.startDate, trip.endDate)): SlotType[] {
   const { start, end } = dayWindow(trip, day, count);

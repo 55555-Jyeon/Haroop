@@ -9,7 +9,7 @@ import { tripDayCount } from './trip';
 /** 그날의 장소를 주어진 순서 그대로 두고 시작점·끝점과 거리를 다시 계산한다 */
 function buildDays(folder: Folder, old: Itinerary, routes: Place[][]): ItineraryDay[] {
   const lodging = folder.lodging ?? undefined;
-  const plans = folder.trip && buildDayPlans(folder.trip, folder.places.length, lodging);
+  const plans = folder.trip && buildDayPlans(folder.trip, folder.places.length, lodging, folder.tours);
   return old.days.map((day, i) => {
     const ends = plans?.[i] ? { start: plans[i].start, end: plans[i].end } : dayEnds(undefined, lodging);
     const route = routes[i];
