@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   closestCorners,
   DndContext,
@@ -10,8 +10,24 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { dayColor } from '../../lib/mapLayers';
-import { BedDouble, Check, ExternalLink, Lightbulb, ListChecks, MapPin, Pencil, Plane, Plus, SlidersHorizontal, Utensils, X } from 'lucide-react';
+import { AIRPORT_LEAD_MIN, checkDay, fatalProblems, LONG_LEG_MIN, type DayStatusType } from '../../lib/dayCheck';
+import { RETURN_BY_OPTIONS, useReturnBy } from './useReturnBy';
+import {
+  BedDouble,
+  Check,
+  ExternalLink,
+  Lightbulb,
+  ListChecks,
+  MapPin,
+  Pencil,
+  Plane,
+  Plus,
+  SlidersHorizontal,
+  Utensils,
+  X,
+  SearchCheck,
+  TriangleAlert,
+} from 'lucide-react';
 import { isAirport, legMode, requestDayTravel } from '../../lib/airportLegs';
 import { dayEnds } from '../../lib/itinerary';
 import { mealGaps, mealsFor } from '../../lib/meals';
@@ -60,6 +76,8 @@ interface ItineraryViewProps {
   /** 일정을 고치는 중. 아니면 아무것도 바꿀 수 없다 */
   editing: boolean;
   onModeChange: (mode: PlanModeType) => void;
+  /** 지도와 일자 탭에 알릴 문제가 있는 날 */
+  onStatusChange: (statuses: Partial<Record<number, DayStatusType>>) => void;
 }
 
 export type PlanModeType = 'view' | 'edit' | 'check';
@@ -104,12 +122,6 @@ function toStops(route: Place[], { start, end }: { start?: Place; end?: Place })
 const DRAG_INSTRUCTIONS =
   '스페이스나 엔터를 눌러 잡고, 방향키로 옮긴 뒤 다시 눌러 놓으세요. 취소하려면 Esc를 누르세요.';
 
-/** 비행기 출발 몇 분 전에 공항에 있어야 하는지 */
-const AIRPORT_LEAD_MIN = 120;
-
-/** 하루에 이보다 많으면 빡빡하다고 알려 준다 */
-const CROWDED_PLACES = 6;
-
 /** 이 화면에서 자동으로 이미 물어본 대중교통 구간 */
 const autoAsked = new Set<string>();
 
@@ -117,7 +129,7 @@ const autoAsked = new Set<string>();
 let routingNotConfigured = false;
 
 export function ItineraryView(props: ItineraryViewProps) {
-  const { folderId, itinerary, places, focusDay, checking, editing, onModeChange } = props;
+  const { folderId, itinerary, places, focusDay, checking, editing, onModeChange, onStatusChange } = props;
   const setTravelTimes = usePlaceStore((s) => s.setTravelTimes);
   const movePlaceInPlan = usePlaceStore((s) => s.movePlaceInPlan);
   const setTour = usePlaceStore((s) => s.setTour);
@@ -133,6 +145,18 @@ export function ItineraryView(props: ItineraryViewProps) {
   const setDayStart = usePlaceStore((s) => s.setDayStart);
   const dayBreakfast = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.dayBreakfast);
   const tours = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.tours);
+  /** 일정 전체 점검을 켰는지. 켜야 노란 표시가 보인다 */
+  const [inspecting, setInspecting] = useState(false);
+  const [returnBy, setReturnBy] = useReturnBy();
+  // 그리면서 채우고, 달라졌을 때만 위에 알린다
+  const statusRef = useRef<Partial<Record<number, DayStatusType>>>({});
+  const sentRef = useRef('{}');
+  useEffect(function reportDayStatuses() {
+    const next = JSON.stringify(statusRef.current);
+    if (next === sentRef.current) return;
+    sentRef.current = next;
+    onStatusChange({ ...statusRef.current });
+  });
   const setDayBreakfast = usePlaceStore((s) => s.setDayBreakfast);
   const spares = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.spares);
   const addPlaceToDay = usePlaceStore((s) => s.addPlaceToDay);
@@ -404,6 +428,29 @@ export function ItineraryView(props: ItineraryViewProps) {
         </div>
       )}
 
+      <div className={styles.inspect}>
+        <button
+          type="button"
+          className={styles.editButton}
+          aria-pressed={inspecting}
+          onClick={() => setInspecting((on) => !on)}
+        >
+          <SearchCheck size={15} /> {inspecting ? '점검 닫기' : '일정 전체 점검'}
+        </button>
+        {inspecting && (
+          <label className={styles.returnBy}>
+            귀가 목표
+            <select value={returnBy} onChange={(e) => setReturnBy(Number(e.target.value))}>
+              {RETURN_BY_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes / 60}:00까지
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -429,7 +476,6 @@ export function ItineraryView(props: ItineraryViewProps) {
       >
       <ol className={styles.days}>
         {itinerary.days.map((day, dayIndex) => {
-          if (focusDay !== null && day.day !== focusDay) return null;
           const planned = day.placeIds.map((id) => byId.get(id)).filter((p): p is Place => Boolean(p));
           const ends = dayEnds(day, itinerary.lodging);
           /** 이동 수단·도로 시간은 저장된 순서를 기준으로 찾는다 */
@@ -542,16 +588,51 @@ export function ItineraryView(props: ItineraryViewProps) {
           const last = stops[stops.length - 1];
           const endPlace = last?.key === 'end' ? last.place : undefined;
           const endTime = endPlace ? times.end : undefined;
+          const problems = fatalProblems({
+            airportAt: endPlace && isAirport(endPlace) ? endTime?.arrive : undefined,
+            departure,
+            arrival: dayIndex === 0 ? parseClock(trip?.arrivalTime ?? '') : undefined,
+            tourStart: tour && parseClock(tour.start),
+            tourEnd: tour && tourEnd(tour),
+          });
           // 직접 넣거나 옮긴 곳 때문에 늦는 경우
           const late = Boolean(endTime && departure !== undefined && endTime.arrive > departure - AIRPORT_LEAD_MIN);
+          const issues = checkDay({
+            empty: route.length === 0 && !tour,
+            // 돌아가는 날은 귀가가 없다
+            backAt:
+              dayIndex === itinerary.days.length - 1 && departure !== undefined
+                ? undefined
+                : (endTime?.arrive ?? Math.max(...Object.values(times).map((t) => t.leave), 0)),
+            returnBy,
+            sights: sightCount,
+            longLegs: stops.slice(1).flatMap((s, i) => {
+              const from = stops[i].place;
+              const long = stopTimes[i].minutes >= LONG_LEG_MIN && !isAirport(from) && !isAirport(s.place);
+              return long ? [`${from.name} → ${s.place.name}`] : [];
+            }),
+            missingMeals: gaps.map((gap) => gap.meal),
+            droppedCount: free.dropped.length + dropped.length,
+          });
+          const status: DayStatusType | undefined = problems.length
+            ? 'error'
+            : inspecting && issues.length
+              ? 'warn'
+              : undefined;
+          if (status) statusRef.current[day.day] = status;
+          else delete statusRef.current[day.day];
+          // 상태는 모든 날을 따지고, 그리는 것만 고른 날로 좁힌다
+          if (focusDay !== null && day.day !== focusDay) return null;
 
           return (
             <DroppableDay
               key={day.day}
               day={day.day}
               disabled={byKeyboard && route.length > 0}
-              className={styles.day}
-              style={{ '--day-color': dayColor(day.day) } as CSSProperties}
+              className={clsx(styles.day, {
+                [styles.errorDay]: status === 'error',
+                [styles.warnDay]: status === 'warn',
+              })}
             >
               <div className={styles.dayHead}>
                 <div>
@@ -574,7 +655,23 @@ export function ItineraryView(props: ItineraryViewProps) {
                 </span>
               </div>
 
-              {sightCount > CROWDED_PLACES && <p className={styles.crowded}>하루에 돌기엔 빡빡해요.</p>}
+              {problems.length > 0 && (
+                <ul className={styles.problems} role="alert">
+                  {problems.map((problem) => (
+                    <li key={problem}>
+                      <TriangleAlert size={14} /> {problem}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {inspecting && (
+                <ul className={clsx(styles.issues, { [styles.clean]: !issues.length && !problems.length })}>
+                  {issues.map((issue) => (
+                    <li key={issue}>{issue}</li>
+                  ))}
+                  {!issues.length && !problems.length && <li>점검에서 걸린 것이 없어요.</li>}
+                </ul>
+              )}
 
               {editing && (
                 <details className={styles.daySettings}>
@@ -607,11 +704,6 @@ export function ItineraryView(props: ItineraryViewProps) {
                 editing={editing}
                 lodging={itinerary.lodging}
                 city={city}
-                warning={
-                  tour && departure !== undefined && tourEnd(tour) > departure - AIRPORT_LEAD_MIN
-                    ? '투어가 끝나는 시각이 비행기 시간(2시간 전)보다 늦어요.'
-                    : null
-                }
                 onChange={(value) => setTour(folderId, day.day, value)}
               />
 

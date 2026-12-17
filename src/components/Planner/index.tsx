@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Sparkles } from 'lucide-react';
 import { Loading } from '../Loading';
+import type { DayStatusType } from '../../lib/dayCheck';
 import { buildDayPlans } from '../../lib/dayPlans';
 import { blankItinerary } from '../../lib/manualPlan';
 import { buildItinerary, clampDayCount, MAX_DAYS, mergeAiPlan } from '../../lib/itinerary';
@@ -18,6 +19,7 @@ interface PlannerProps {
   folder: Folder;
   /** 보고 있는 날. null이면 전체 */
   focusDay: number | null;
+  onStatusChange: (statuses: Partial<Record<number, DayStatusType>>) => void;
 }
 
 type AiStatusType = 'idle' | 'loading' | 'applied' | 'not-configured' | 'rate-limited' | 'error' | 'invalid';
@@ -33,7 +35,7 @@ const AI_MESSAGES: Record<Exclude<AiStatusType, 'idle' | 'applied'>, string> = {
 /** 하루 4곳 정도를 기준으로 기본 일수를 제안 */
 const suggestDays = (placeCount: number) => clampDayCount(Math.ceil(placeCount / 4), placeCount);
 
-export function Planner({ folder, focusDay }: PlannerProps) {
+export function Planner({ folder, focusDay, onStatusChange }: PlannerProps) {
   const setItinerary = usePlaceStore((s) => s.setItinerary);
   const placeCount = folder.places.length;
   const canEdit = useCanEdit(folder.id);
@@ -175,6 +177,7 @@ export function Planner({ folder, focusDay }: PlannerProps) {
           checking={checking}
           editing={editing}
           onModeChange={setPlanMode}
+          onStatusChange={onStatusChange}
         />
       )}
     </div>

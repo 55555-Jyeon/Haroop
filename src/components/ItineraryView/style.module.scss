@@ -643,3 +643,63 @@
   border: 1px solid $border-strong;
   border-radius: $radius-sm;
 }
+
+// 색은 문제를 알릴 때만 쓴다. 빨강이 노랑보다 우선한다
+.errorDay {
+  border: 1px solid $danger;
+  border-top-width: 3px;
+}
+
+.warnDay {
+  border: 1px solid $caution;
+  border-top-width: 3px;
+}
+
+.problems,
+.issues {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  border-radius: $radius-sm;
+  padding: 0.5rem 0.7rem;
+}
+
+.problems {
+  color: $danger;
+  font-weight: 700;
+  background: tint($danger, 12%);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.issues {
+  color: $caution;
+  background: tint($caution, 10%);
+}
+
+.clean {
+  color: $text-sub;
+  background: none;
+  padding-block: 0;
+}
+
+.inspect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.returnBy {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+}

@@ -12,8 +12,6 @@ interface TourCardProps {
   /** 만나는 장소까지 길찾기의 출발지 */
   lodging?: Place | null;
   city: string;
-  /** 비행기 시간과 겹치는 등 알려 줄 문제 */
-  warning?: string | null;
   onChange: (tour: TourType | null) => void;
 }
 
@@ -31,7 +29,7 @@ const directionsTo = (meet: string, city: string, from?: Place | null) => {
 };
 
 /** 그날의 일일 투어. 지도에 없는 상품도 직접 적어 넣는다 */
-export function TourCard({ tour, editing, lodging, city, warning, onChange }: TourCardProps) {
+export function TourCard({ tour, editing, lodging, city, onChange }: TourCardProps) {
   const [draft, setDraft] = useState<TourType | null>(null);
 
   if (draft && editing) {
@@ -140,7 +138,6 @@ export function TourCard({ tour, editing, lodging, city, warning, onChange }: To
       )}
       {tour.meals.length > 0 && <p>식사 포함: {tour.meals.map((m) => SLOT_LABELS[m]).join('·')}</p>}
       {tour.note && <p className={styles.note}>{tour.note}</p>}
-      {warning && <p className={styles.warning}>{warning}</p>}
     </div>
   );
 }

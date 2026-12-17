@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { TriangleAlert } from 'lucide-react';
 import { dayDate, dayName } from '../../lib/dayLabel';
-import { dayColor } from '../../lib/mapLayers';
+import type { DayStatusType } from '../../lib/dayCheck';
 import styles from './style.module.scss';
 
 interface DayTabsProps {
@@ -11,11 +12,13 @@ interface DayTabsProps {
   label: string;
   /** 여행 시작일(YYYY-MM-DD). 있으면 탭에 날짜를 툴팁으로 보여 준다 */
   startDate?: string;
+  /** 문제가 있는 날 */
+  statuses?: Partial<Record<number, DayStatusType>>;
   onChange: (day: number | null) => void;
 }
 
 /** 전체 / Day n 고르기. 일정 목록과 지도가 함께 따른다 */
-export function DayTabs({ days, value, label, startDate, onChange }: DayTabsProps) {
+export function DayTabs({ days, value, label, startDate, statuses = {}, onChange }: DayTabsProps) {
   const ref = useRef<HTMLDivElement>(null);
   /** 왼쪽·오른쪽에 가려진 탭이 있는지 */
   const [more, setMore] = useState({ left: false, right: false });
@@ -72,12 +75,17 @@ export function DayTabs({ days, value, label, startDate, onChange }: DayTabsProp
           type="button"
           role="radio"
           aria-checked={value === day}
-          className={clsx(styles.chip, { [styles.active]: value === day })}
+          className={clsx(styles.chip, {
+            [styles.active]: value === day,
+            [styles.error]: statuses[day] === 'error',
+            [styles.warn]: statuses[day] === 'warn',
+          })}
           title={dayDate(startDate, day) || undefined}
-          style={{ '--chip-color': dayColor(day) } as CSSProperties}
           onClick={() => onChange(value === day ? null : day)}
         >
-          <span className={styles.dot} />
+          {statuses[day] && (
+            <TriangleAlert size={13} aria-label={statuses[day] === 'error' ? '문제 있음' : '확인 필요'} />
+          )}
           {dayName(day)}
         </button>
       ))}

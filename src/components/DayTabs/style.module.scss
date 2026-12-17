@@ -47,13 +47,16 @@
 
 .active {
   color: $text-main;
-  border-color: var(--chip-color, #{$primary});
+  border-color: $primary;
   background: tint($border, 60%);
 }
 
-.dot {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--chip-color);
+.error {
+  color: $danger;
+  border-color: $danger;
+}
+
+.warn {
+  color: $caution;
+  border-color: $caution;
 }

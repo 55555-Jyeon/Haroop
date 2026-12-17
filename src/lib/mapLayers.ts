@@ -1,14 +1,18 @@
+import type { DayStatusType } from './dayCheck';
 import { dayEnds } from './itinerary';
 import type { DayRoutePathType, Itinerary, Place } from '../types';
 
-/** 일자별 색 (global.scss의 --day-N, 라이트·다크). 일정 카드와 지도가 같은 색을 쓴다 */
-export const DAY_COLORS = [1, 2, 3, 4, 5, 6, 7].map((n) => `var(--day-${n})`);
+/** 문제 없는 일정의 색. 날짜는 색이 아니라 마커의 '일차-순서'로 구분한다 */
+export const PLAN_COLOR = 'var(--primary)';
 /** 일정이 없을 때 장소 표시 색 */
 export const UNASSIGNED_COLOR = 'var(--text-muted)';
 /** 숙소 표시 색 (src/styles/_tokens.scss $lodging과 맞춤) */
 export const LODGING_COLOR = 'var(--lodging)';
 
-export const dayColor = (day: number) => DAY_COLORS[(day - 1) % DAY_COLORS.length];
+const STATUS_COLORS: Record<DayStatusType, string> = { error: 'var(--danger)', warn: 'var(--caution)' };
+
+/** 문제가 있는 날만 색이 달라진다 */
+export const statusColor = (status?: DayStatusType) => (status ? STATUS_COLORS[status] : PLAN_COLOR);
 
 export type MapMarkerKindType = 'place' | 'lodging' | 'airport';
 /** 공항 표시 색 */
@@ -54,6 +58,7 @@ export function buildMapLayers(
   itinerary: Itinerary | null,
   routePaths?: DayRoutePathType[],
   lodging?: Place | null,
+  statuses: Partial<Record<number, DayStatusType>> = {},
 ): MapLayers {
   const toMarker = (place: Place, day: number | null, order: number | null): MapMarker => ({
     id: place.id,
@@ -62,7 +67,7 @@ export function buildMapLayers(
     category: place.category,
     lat: place.lat,
     lng: place.lng,
-    color: day === null ? UNASSIGNED_COLOR : dayColor(day),
+    color: day === null ? UNASSIGNED_COLOR : statusColor(statuses[day]),
     day,
     order,
   });
@@ -97,7 +102,7 @@ export function buildMapLayers(
     const roadPath = routePaths?.[dayIndex];
     lines.push({
       day: day.day,
-      color: dayColor(day.day),
+      color: statusColor(statuses[day.day]),
       points: roadPath ?? stops.map((p) => [p.lat, p.lng]),
       followsRoad: Boolean(roadPath),
     });

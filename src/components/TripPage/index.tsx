@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Map as MapIcon, Plus } from 'lucide-react';
 import { Illust } from '../Illust';
+import type { DayStatusType } from '../../lib/dayCheck';
 import { useLeaveMissingTrip } from '../../lib/useLeaveMissingTrip';
 import { useDraftStore } from '../../store/useDraftStore';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
@@ -20,6 +21,7 @@ export function TripPage({ id }: { id: string }) {
   const job = useDraftStore((s) => s.jobs[id]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [focusDay, setFocusDay] = useState<number | null>(null);
+  const [statuses, setStatuses] = useState<Partial<Record<number, DayStatusType>>>({});
   const createdAt = folder?.itinerary?.createdAt;
 
   const canEdit = useCanEdit(id);
@@ -46,6 +48,7 @@ export function TripPage({ id }: { id: string }) {
             lodging={folder.lodging ?? null}
             itinerary={folder.itinerary}
             focusDay={focusDay}
+            statuses={statuses}
           />
         ) : (
           <div className={styles.noMap}>
@@ -69,10 +72,10 @@ export function TripPage({ id }: { id: string }) {
         <div className={styles.plan}>
           {days.length > 1 && (
             <div className={styles.dayTabs}>
-              <DayTabs days={days} value={focusDay} label="볼 일자" startDate={folder.trip?.startDate} onChange={setFocusDay} />
+              <DayTabs days={days} value={focusDay} label="볼 일자" startDate={folder.trip?.startDate} statuses={statuses} onChange={setFocusDay} />
             </div>
           )}
-          <Planner folder={folder} focusDay={focusDay} />
+          <Planner folder={folder} focusDay={focusDay} onStatusChange={setStatuses} />
           {canEdit && folder.places.length === 0 && (
             <button type="button" className={styles.emptyAdd} onClick={() => setDrawerOpen(true)}>
               <Plus size={16} /> 장소 담기

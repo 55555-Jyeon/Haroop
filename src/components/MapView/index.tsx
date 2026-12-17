@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import type { DayStatusType } from '../../lib/dayCheck';
 import { buildMapLayers, onlyDay, type MapMarker } from '../../lib/mapLayers';
 import { HALF_RATIO } from '../../lib/sheet';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -15,6 +16,8 @@ interface MapViewProps {
   itinerary: Itinerary | null;
   /** 이날의 동선만 보여 준다. null이면 전체 */
   focusDay: number | null;
+  /** 문제가 있는 날 */
+  statuses: Partial<Record<number, DayStatusType>>;
 }
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -60,18 +63,20 @@ function createIcon(marker: MapMarker): L.DivIcon {
   const el = document.createElement('span');
   el.className = clsx(styles.marker, { [styles.lodgingMarker]: isLodging });
   el.style.setProperty('--marker-color', marker.color);
-  el.textContent = marker.kind === 'airport' ? '✈' : isLodging ? '숙' : marker.order !== null ? String(marker.order) : '';
+  const numbered = marker.order !== null;
+  el.textContent = marker.kind === 'airport' ? '✈' : isLodging ? '숙' : numbered ? `${marker.day}-${marker.order}` : '';
   const size = isLodging ? 30 : 26;
+  const width = numbered ? 36 : size;
   return L.divIcon({
     className: styles.markerWrap,
     html: el,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconSize: [width, size],
+    iconAnchor: [width / 2, size / 2],
     popupAnchor: [0, -size / 2],
   });
 }
 
-export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) {
+export function MapView({ places, lodging, itinerary, focusDay, statuses }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const groupRef = useRef<L.LayerGroup | null>(null);
@@ -81,8 +86,8 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
 
   const routePaths = travelMode === 'transit' ? undefined : itinerary?.routePaths?.[travelMode];
   const layers = useMemo(
-    () => buildMapLayers(places, itinerary, routePaths, lodging),
-    [places, itinerary, routePaths, lodging],
+    () => buildMapLayers(places, itinerary, routePaths, lodging, statuses),
+    [places, itinerary, routePaths, lodging, statuses],
   );
   const hasRoadLines = layers.lines.some((line) => line.followsRoad);
   const hasAirport = layers.markers.some((marker) => marker.kind === 'airport');
@@ -120,10 +125,14 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
       group.clearLayers();
       const shown = onlyDay(layers, focusDay);
 
-      shown.lines.forEach((line) => {
+      // 다른 날은 지우지 않고 흐리게 남겨 전체 흐름이 보이게 한다
+      const focusedDays = new Set(shown.lines.map((line) => line.day));
+      const focusedIds = new Set(shown.markers.map((marker) => marker.id));
+
+      layers.lines.forEach((line) => {
         const path = L.polyline(line.points, {
           weight: line.followsRoad ? 5 : 3,
-          opacity: 0.85,
+          opacity: focusedDays.has(line.day) ? 0.85 : 0.25,
           // 도로 경로가 아닌 직선은 점선으로 구분
           dashArray: line.followsRoad ? undefined : '6 8',
         });
@@ -135,11 +144,13 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
         path.addTo(group);
       });
 
-      shown.markers.forEach((marker) => {
+      layers.markers.forEach((marker) => {
+        const focused = focusedIds.has(marker.id);
         L.marker([marker.lat, marker.lng], {
           icon: createIcon(marker),
           title: marker.name,
-          zIndexOffset: marker.kind === 'lodging' ? 1000 : 0,
+          zIndexOffset: marker.kind === 'lodging' ? 1000 : focused ? 500 : 0,
+          opacity: focused ? 1 : 0.35,
         })
           .bindPopup(createPopup(marker))
           .addTo(group);
@@ -157,12 +168,12 @@ export function MapView({ places, lodging, itinerary, focusDay }: MapViewProps) 
     <>
       <div ref={containerRef} className={styles.map} />
       <p className={styles.note}>
-        {focusDay !== null && `${dayName(focusDay)} 동선만 보여 줘요. `}
+        {focusDay !== null && `${dayName(focusDay)} 동선을 진하게 보여 줘요. `}
         {!itinerary
-          ? '일정을 추천받으면 일자별 색과 방문 순서로 표시돼요.'
+          ? '일정을 추천받으면 일차와 방문 순서로 표시돼요.'
           : hasRoadLines
-            ? `숫자는 그날 방문 순서, 실선은 ${travelMode === 'driving' ? '차량' : '도보'} 도로 경로예요.${travelMode === 'walking' && hasAirport ? ' 공항 구간은 차량 경로예요.' : ''}`
-            : '숫자는 그날 방문 순서, 점선은 순서대로 이은 직선이에요.'}
+            ? `숫자는 일차-방문 순서, 실선은 ${travelMode === 'driving' ? '차량' : '도보'} 도로 경로예요.${travelMode === 'walking' && hasAirport ? ' 공항 구간은 차량 경로예요.' : ''}`
+            : '숫자는 일차-방문 순서, 점선은 순서대로 이은 직선이에요.'}
       </p>
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMapLayers, onlyDay, dayColor, DAY_COLORS, LODGING_COLOR, UNASSIGNED_COLOR } from './mapLayers';
+import { buildMapLayers, onlyDay, statusColor, PLAN_COLOR, LODGING_COLOR, UNASSIGNED_COLOR } from './mapLayers';
 import type { Itinerary, Place } from '../types';
 
 const place = (id: string, lat: number): Place => ({ id, name: id, category: '기타', lat, lng: 139 });
@@ -15,10 +15,17 @@ const itinerary: Itinerary = {
   ],
 };
 
-describe('dayColor', () => {
-  it('일자 순서대로 색을 쓰고 7일을 넘으면 처음부터 반복한다', () => {
-    expect(dayColor(1)).toBe(DAY_COLORS[0]);
-    expect(dayColor(8)).toBe(DAY_COLORS[0]);
+describe('statusColor', () => {
+  it('문제가 없으면 테마 색, 오류와 점검 항목은 다른 색이다', () => {
+    expect(statusColor()).toBe(PLAN_COLOR);
+    expect(statusColor('error')).not.toBe(statusColor('warn'));
+    expect(statusColor('warn')).not.toBe(PLAN_COLOR);
+  });
+
+  it('문제가 있는 날의 마커와 선만 그 색을 쓴다', () => {
+    const { markers, lines } = buildMapLayers(places, itinerary, undefined, null, { 1: 'error' });
+    expect(markers.map((m) => m.color).slice(0, 3)).toEqual([statusColor('error'), statusColor('error'), PLAN_COLOR]);
+    expect(lines[0].color).toBe(statusColor('error'));
   });
 });
 
@@ -38,12 +45,12 @@ describe('buildMapLayers', () => {
       ['c', 2, 1],
       ['d', null, null],
     ]);
-    expect(markers[0].color).toBe(dayColor(1));
+    expect(markers[0].color).toBe(PLAN_COLOR);
     expect(markers[3].color).toBe(UNASSIGNED_COLOR);
     expect(lines).toEqual([
       {
         day: 1,
-        color: dayColor(1),
+        color: PLAN_COLOR,
         points: [
           [35.2, 139],
           [35.1, 139],

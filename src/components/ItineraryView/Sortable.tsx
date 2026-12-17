@@ -11,15 +11,14 @@ interface DroppableDayProps {
   /** 놓는 자리에서 뺀다 */
   disabled: boolean;
   className: string;
-  style: CSSProperties;
   children: ReactNode;
 }
 
 /** 일자 카드. 빈 날에도 끌어다 놓을 수 있다 */
-export function DroppableDay({ day, disabled, className, style, children }: DroppableDayProps) {
+export function DroppableDay({ day, disabled, className, children }: DroppableDayProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `day-${day}`, data: { day }, disabled });
   return (
-    <li ref={setNodeRef} className={clsx(className, { [styles.over]: isOver })} style={style}>
+    <li ref={setNodeRef} className={clsx(className, { [styles.over]: isOver })}>
       {children}
     </li>
   );
