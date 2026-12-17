@@ -31,7 +31,6 @@
   order: 1;
   flex-basis: 100%;
   display: flex;
-  flex-wrap: wrap;
   gap: 0.4rem;
   min-width: 0;
 }
@@ -40,7 +39,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  max-width: 100%;
+  flex: none;
   font-size: 0.8rem;
   color: $text-main;
   text-decoration: none;
@@ -48,15 +47,24 @@
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
 
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 12rem;
+  svg {
+    flex-shrink: 0;
   }
 
   &:hover {
     border-color: $primary;
+  }
+}
+
+// 숙소는 이름만큼만 차지하고, 남은 자리보다 길면 말줄임한다
+.lodging {
+  flex: 0 1 auto;
+  min-width: 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 

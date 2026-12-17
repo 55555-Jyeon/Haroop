@@ -128,8 +128,9 @@ select {
 $thumb: tint($border-strong, 55%);
 
 @supports selector(::-webkit-scrollbar) {
+  // 폭 10px 중 보이는 손잡이는 6px. 나머지는 투명 테두리로 비워 가장자리와 떨어뜨린다
   ::-webkit-scrollbar {
-    width: 6px;
+    width: 10px;
     height: 6px;
     background: transparent;
   }
@@ -143,13 +144,23 @@ $thumb: tint($border-strong, 55%);
     background: transparent;
   }
 
+  ::-webkit-scrollbar-track:vertical {
+    margin-block: 4px;
+  }
+
   ::-webkit-scrollbar-thumb {
     background: $thumb;
+    background-clip: padding-box;
     border-radius: 999px;
 
     &:hover {
-      background: $border-strong;
+      background-color: $border-strong;
     }
+  }
+
+  ::-webkit-scrollbar-thumb:vertical {
+    border: solid transparent;
+    border-width: 0 3px 0 1px;
   }
 }
 

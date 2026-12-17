@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { ArrowLeft, BedDouble, Plane, Plus } from 'lucide-react';
 import { TRIPS_HASH, tripInfoHash } from '../../lib/route';
 import { flightSummary, tripPeriod } from '../../lib/summary';
@@ -28,7 +29,7 @@ export function PlanHeader({ folder, onAddPlaces }: PlanHeaderProps) {
         <a className={styles.chip} href={infoHref}>
           <Plane size={14} /> {trip ? flightSummary(trip) ?? '항공 시각 넣기' : '출발지·도착지·날짜 넣기'}
         </a>
-        <a className={styles.chip} href={infoHref}>
+        <a className={clsx(styles.chip, styles.lodging)} href={infoHref} title={lodging?.name}>
           <BedDouble size={14} /> <span>{lodging?.name ?? '숙소 정하기'}</span>
         </a>
       </div>
