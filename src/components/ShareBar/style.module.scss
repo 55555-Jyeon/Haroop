@@ -155,3 +155,20 @@
     font-size: 0.8rem;
   }
 }
+
+.members li img {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.members li {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+
+  span {
+    margin-left: auto;
+  }
+}

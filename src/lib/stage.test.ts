@@ -39,6 +39,10 @@ describe('tripStage', () => {
     expect(tripStage(trip, today, null)).toBe('planning');
   });
 
+  it('공유했어도 참여한 사람이 나뿐이면 확정만으로 된다', () => {
+    expect(tripStage(folder([1, 2]), today, { members: ['a'] })).toBe('ready');
+  });
+
   it('일정이 바뀌면 서명이 달라지고 확정 순서는 상관없다', () => {
     expect(planSignature(folder([2, 1]))).toBe(planSignature(folder([1, 2])));
     expect(planSignature(folder([1]))).not.toBe(planSignature(folder([1, 2])));

@@ -32,6 +32,7 @@ function fakeShare() {
     leave: vi.fn(async () => {}),
     remove: vi.fn(async () => {}),
     agree: vi.fn(async () => {}),
+    setProfile: vi.fn(async () => {}),
     acquire: vi.fn(async () => serialize(trip('s1', '도쿄'))),
     write: vi.fn(async () => {}),
     release: vi.fn(async () => {}),
@@ -57,6 +58,15 @@ afterEach(() => {
 });
 
 describe('useShareStore', () => {
+  it('바꾼 프로필을 함께 짜는 여행에 한 번만 알린다', () => {
+    const profile = { name: '여행왕', photo: 'data:image/jpeg;base64,a' };
+    store().applyProfile(profile);
+    expect(fake.cloud.setProfile).toHaveBeenCalledWith('s1', me.uid, profile);
+    fake.emit(doc());
+    expect(fake.cloud.setProfile).toHaveBeenCalledTimes(1);
+    expect(store().me?.name).toBe('여행왕');
+  });
+
   it('함께 짜는 여행은 수정을 시작하기 전에는 바꿀 수 없다', () => {
     rename('바꿈');
     usePlaceStore.getState().removeFolder('s1');

@@ -5,6 +5,7 @@ import { PLACES_KEY, SYNC_KEY } from '../lib/storage';
 import { reconcile, serialize, type SnapshotType } from '../lib/sync';
 import type { Folder } from '../types';
 import { usePlaceStore } from './usePlaceStore';
+import { useProfileStore } from './useProfileStore';
 import { useShareStore } from './useShareStore';
 
 /** 계정으로 옮기지 않은 임시 여행. 같은 탭에서 로그아웃하면 다시 보여 준다 */
@@ -176,6 +177,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
   const handleUser = (user: UserType | null) => {
     if (!user) {
       useShareStore.getState().disconnect();
+      useProfileStore.getState().clear();
       leaveAccount();
       set({ status: 'signed-out', user: null, pendingCount: 0, welcome: false });
       return;
@@ -184,6 +186,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => {
     const meta = read<SyncMeta>(SYNC_KEY);
     if (meta && meta.uid !== user.uid) leaveAccount();
     if (cloud?.share) useShareStore.getState().connect(cloud.share, user);
+    if (cloud) void useProfileStore.getState().load(cloud, user.uid);
     const { length } = ownFolders();
     const ask = meta?.uid !== user.uid && length > 0;
     set({ status: 'signed-in', user, pendingCount: ask ? length : 0, message: null });

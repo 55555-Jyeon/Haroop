@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Copy, Lock, Pencil, Users, X } from 'lucide-react';
+import { Check, CircleUserRound, Copy, Lock, Pencil, Users, X } from 'lucide-react';
 import clsx from 'clsx';
 import { copyText } from '../../lib/clipboard';
 import { activeLock } from '../../lib/share';
@@ -169,6 +169,7 @@ function ShareDialog({ folder, copied }: { folder: Folder; copied: boolean }) {
           <ul className={styles.members}>
             {trip.members.map((uid) => (
               <li key={uid}>
+                {trip.photos?.[uid] ? <img src={trip.photos[uid]} alt="" /> : <CircleUserRound size={28} />}
                 {trip.names[uid]}
                 <span>
                   {[uid === trip.ownerUid ? '만든 사람' : null, uid === me?.uid ? '나' : null]

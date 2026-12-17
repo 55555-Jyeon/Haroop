@@ -12,6 +12,15 @@ service cloud.firestore {
         && request.resource.data.data.size() < 500000;
     }
 
+    // 닉네임과 프로필 사진. 본인만 읽고 쓴다
+    match /users/{uid}/profile/{docId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'photo'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.photo is string && request.resource.data.photo.size() < 30000;
+    }
+
     // 함께 짜는 여행. 문서 id는 추측할 수 없는 값이고, 그 id(초대 링크)를 아는 사람이 참여한다
     match /shared/{tripId} {
       function signedIn() {
@@ -79,6 +88,14 @@ service cloud.firestore {
         && request.resource.data.agreed.diff(resource.data.get('agreed', {})).affectedKeys().hasOnly([me()])
         && request.resource.data.agreed[me()] is string
         && request.resource.data.agreed[me()].size() <= 20;
+
+      // 프로필: 내 이름과 사진만 바꾼다
+      allow update: if isMember()
+        && changed().hasOnly(['names', 'photos'])
+        && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+        && request.resource.data.get('photos', {}).diff(resource.data.get('photos', {})).affectedKeys().hasOnly([me()])
+        && validName(request.resource.data.names[me()])
+        && request.resource.data.get('photos', {}).get(me(), '').size() < 30000;
 
       // 수정 권한 얻기·갱신: 저장은 권한을 가진 상태에서만 함께 할 수 있다
       allow update: if isMember()

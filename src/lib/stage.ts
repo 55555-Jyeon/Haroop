@@ -35,7 +35,8 @@ export function tripStage(
 ): TripStageType {
   if (folder.trip && folder.trip.endDate < today) return 'past';
   if (!allConfirmed(folder) || shared === null) return 'planning';
-  if (!shared) return 'ready';
+  // 혼자면 물어볼 사람이 없다
+  if (!shared || shared.members.length < 2) return 'ready';
   const signature = planSignature(folder);
   return shared.members.every((uid) => shared.agreed?.[uid] === signature) ? 'ready' : 'planning';
 }

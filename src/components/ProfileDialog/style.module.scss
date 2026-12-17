@@ -1,0 +1,84 @@
+@use '../../styles/tokens' as *;
+
+.overlay {
+  @include overlay(1300);
+}
+
+.dialog {
+  @include modal(420px, 1301);
+}
+
+.title {
+  font-size: 1.0625rem;
+  margin-bottom: 0.9rem;
+}
+
+.photoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+
+  img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+}
+
+.button,
+.primary {
+  @include reset-button;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  font-size: 0.9rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  cursor: pointer;
+
+  // 파일 선택은 화면에서만 감춰 키보드로도 닿게 한다
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    outline: 2px solid $primary;
+  }
+}
+
+.primary {
+  font-weight: 700;
+  background: $primary;
+  border-color: $primary;
+  color: $on-primary;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.error {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: $danger;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}

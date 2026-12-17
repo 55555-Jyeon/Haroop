@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { HolderType, ShareCloudType, UserType } from '../lib/cloud';
+import type { HolderType, ProfileType, ShareCloudType, UserType } from '../lib/cloud';
 import { activeLock, fromShared, LOCK_TTL_MS, MAX_MEMBERS, type LockType, type SharedDocType } from '../lib/share';
 import { serialize, type SnapshotType } from '../lib/sync';
 import type { Folder } from '../types';
@@ -49,6 +49,8 @@ interface ShareStore {
   remove: (id: string) => Promise<boolean>;
   /** 계정 삭제 전에 함께 짜는 여행을 정리한다 */
   removeAll: () => Promise<void>;
+  /** 내가 고친 닉네임·사진을 참여한 여행 모두에 알린다 */
+  applyProfile: (profile: ProfileType) => void;
   /** 지금 일정에 동의한다 */
   agree: (id: string, signature: string) => Promise<void>;
   dismissMessage: () => void;
@@ -65,6 +67,10 @@ let remote: SnapshotType = {};
 const dropped = new Set<string>();
 let stopEditing: (() => void) | null = null;
 let lastSent = '';
+/** 내가 고친 프로필. 없으면 여행의 이름을 건드리지 않는다 */
+let myProfile: ProfileType | null = null;
+/** 이미 보낸 것. 실패해도 목록을 받을 때마다 다시 보내지 않는다 */
+const profileSent = new Set<string>();
 let lastActive = 0;
 /** 수정 시작 요청. 그 사이 다른 화면으로 가면 버린다 */
 let wanted: string | null = null;
@@ -169,6 +175,8 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       trips: Object.fromEntries(live.map(({ id, data: _data, ...meta }) => [id, meta])),
     });
 
+    syncProfile();
+
     // 내가 없애는 중인 여행은 요청이 끝날 때까지 화면에 둔다. 처리는 stopSharing·remove가 맡는다
     const held = usePlaceStore.getState().sharedIds.filter((id) => dropped.has(id));
     const removed = usePlaceStore.getState().sharedIds.filter((id) => !ids.includes(id) && !dropped.has(id));
@@ -200,6 +208,29 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       dropped.delete(id);
       throw error;
     }
+  };
+
+  /** 여행에 적힌 내 이름·사진이 프로필과 다르면 고친다 */
+  const syncProfile = () => {
+    const { me, trips } = get();
+    if (!cloud || !me || !myProfile) return;
+    const { name, photo } = myProfile;
+    for (const [id, trip] of Object.entries(trips)) {
+      if (trip.names[me.uid] === name && (trip.photos?.[me.uid] ?? '') === photo) continue;
+      const key = `${id}|${name}|${photo}`;
+      if (profileSent.has(key)) continue;
+      profileSent.add(key);
+      cloud.setProfile(id, me.uid, myProfile).catch((error: unknown) => {
+        set({ message: `함께 짜는 여행에 프로필을 알리지 못했어요.${codeOf(error)}` });
+      });
+    }
+  };
+
+  /** 나가기 전에 내 사진을 남기지 않는다 */
+  const dropPhoto = async (api: ShareCloudType, id: string) => {
+    const { me, trips } = get();
+    if (!me || !trips[id]?.photos?.[me.uid]) return;
+    await api.setProfile(id, me.uid, { name: me.name, photo: '' }).catch(() => undefined);
   };
 
   const forget = (id: string) => {
@@ -237,6 +268,8 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       remote = {};
       wanted = null;
       dropped.clear();
+      myProfile = null;
+      profileSent.clear();
       applyFolders([], [], null);
       set({ me: null, loaded: false, failed: false, trips: {}, starting: false, message: null, invited: null });
     },
@@ -378,6 +411,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       if (!cloud || !me || !trip) return false;
       await get().release();
       const api = cloud;
+      if (trip.ownerUid !== me.uid) await dropPhoto(api, id);
       try {
         await drop(id, () => (trip.ownerUid === me.uid ? api.remove(id) : api.leave(id, me.uid)));
       } catch {
@@ -399,6 +433,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       await get().release();
       const api = cloud;
       for (const [id, trip] of Object.entries(trips)) {
+        if (trip.ownerUid !== me.uid) await dropPhoto(api, id);
         await drop(id, () => (trip.ownerUid === me.uid ? api.remove(id) : api.leave(id, me.uid)));
         forget(id);
         applyFolders(
@@ -407,6 +442,14 @@ export const useShareStore = create<ShareStore>()((set, get) => {
           null,
         );
       }
+    },
+
+    applyProfile: (profile) => {
+      const { me } = get();
+      if (!me) return;
+      myProfile = profile;
+      set({ me: { ...me, name: profile.name } });
+      syncProfile();
     },
 
     agree: async (id, signature) => {

@@ -8,6 +8,12 @@ export interface UserType {
   name?: string;
 }
 
+/** 내가 고친 닉네임과 사진. 사진이 없으면 '' */
+export interface ProfileType {
+  name: string;
+  photo: string;
+}
+
 export type HolderType = Omit<LockType, 'at'>;
 
 /** 함께 짜는 여행. 누가 쓸 수 있는지는 firestore.rules가 지킨다 */
@@ -19,6 +25,8 @@ export interface ShareCloudType {
   leave: (id: string, uid: string) => Promise<void>;
   /** 내 동의를 적는다 */
   agree: (id: string, uid: string, signature: string) => Promise<void>;
+  /** 함께 짜는 여행에 보이는 내 닉네임과 사진 */
+  setProfile: (id: string, uid: string, profile: ProfileType) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** 수정 권한을 얻고 최신 여행 JSON을 돌려준다. 다른 사람이 수정 중이면 실패한다 */
   acquire: (id: string, holder: HolderType) => Promise<string>;
@@ -39,6 +47,8 @@ export interface CloudType {
   watchTrips: (uid: string, listener: (trips: SnapshotType) => void, onError: () => void) => () => void;
   writeTrip: (uid: string, id: string, json: string) => Promise<void>;
   deleteTrip: (uid: string, id: string) => Promise<void>;
+  readProfile?: (uid: string) => Promise<ProfileType | null>;
+  writeProfile?: (uid: string, profile: ProfileType) => Promise<void>;
   /** 계정 삭제처럼 중요한 일 전에 본인인지 다시 확인한다 */
   reauthenticate: () => Promise<void>;
   deleteAllTrips: (uid: string) => Promise<void>;
@@ -87,6 +97,7 @@ export async function loadCloud(): Promise<CloudType> {
   const tripDoc = (uid: string, id: string) => store.doc(db, 'users', uid, 'trips', id);
 
   const sharedDoc = (id: string) => store.doc(db, 'shared', id);
+  const profileDoc = (uid: string) => store.doc(db, 'users', uid, 'profile', 'me');
   const lockOf = (holder: HolderType) => ({ ...holder, at: store.serverTimestamp() });
   const share: ShareCloudType = {
     watch: (uid, listener, onError) =>
@@ -106,6 +117,7 @@ export async function loadCloud(): Promise<CloudType> {
                 members: v.members as string[],
                 names: (v.names ?? {}) as Record<string, string>,
                 agreed: (v.agreed ?? {}) as Record<string, string>,
+                photos: (v.photos ?? {}) as Record<string, string>,
                 lock: v.lock ? { ...v.lock, at: v.lock.at.toMillis() } : null,
               };
             }),
@@ -127,6 +139,11 @@ export async function loadCloud(): Promise<CloudType> {
     leave: (id, uid) =>
       store.updateDoc(sharedDoc(id), { members: store.arrayRemove(uid), [`names.${uid}`]: store.deleteField() }),
     agree: (id, uid, signature) => store.updateDoc(sharedDoc(id), { [`agreed.${uid}`]: signature }),
+    setProfile: (id, uid, { name, photo }) =>
+      store.updateDoc(sharedDoc(id), {
+        [`names.${uid}`]: name,
+        [`photos.${uid}`]: photo || store.deleteField(),
+      }),
     remove: (id) => store.deleteDoc(sharedDoc(id)),
     // 트랜잭션은 오프라인이면 실패하므로, 연결 없이 수정을 시작하지 않는다
     acquire: (id, holder) =>
@@ -183,7 +200,14 @@ export async function loadCloud(): Promise<CloudType> {
     deleteAllTrips: async (uid) => {
       const snapshot = await store.getDocs(trips(uid));
       await Promise.all(snapshot.docs.map((d) => store.deleteDoc(d.ref)));
+      // 프로필을 만든 적이 없거나 규칙이 아직이어도 계정 삭제는 이어 간다
+      await store.deleteDoc(profileDoc(uid)).catch(() => undefined);
     },
+    readProfile: async (uid) => {
+      const data = (await store.getDoc(profileDoc(uid))).data();
+      return data ? { name: String(data.name), photo: String(data.photo) } : null;
+    },
+    writeProfile: (uid, profile) => store.setDoc(profileDoc(uid), profile),
     deleteUser: async () => {
       if (session.currentUser) await auth.deleteUser(session.currentUser);
     },

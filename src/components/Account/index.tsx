@@ -4,6 +4,8 @@ import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { TRIPS_HASH } from '../../lib/route';
 import { useAccountStore, type SavingType } from '../../store/useAccountStore';
+import { useProfileStore } from '../../store/useProfileStore';
+import { ProfileDialog } from '../ProfileDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import styles from './style.module.scss';
 
@@ -13,6 +15,8 @@ const SAVING_TEXT: Record<SavingType, string> = { saving: '저장 중…', saved
 export function AccountMenu() {
   const { status, user, saving, pendingCount, signIn, signOut, answerMigrate, deleteAccount } = useAccountStore();
   const [deleting, setDeleting] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const profile = useProfileStore((s) => s.profile);
 
   if (status === 'off' || status === 'loading') return null;
   if (status === 'signed-out' || !user) {
@@ -30,7 +34,11 @@ export function AccountMenu() {
       </span>
       <Menu.Root>
         <Menu.Trigger className={styles.trigger} aria-label="내 계정">
-          <CircleUserRound size={20} />
+          {profile?.photo ? (
+            <img className={styles.avatar} src={profile.photo} alt="" />
+          ) : (
+            <CircleUserRound size={20} />
+          )}
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className={styles.menu} align="end" sideOffset={6}>
@@ -39,6 +47,9 @@ export function AccountMenu() {
               <a href={TRIPS_HASH}>
                 <MapIcon size={14} /> 내 여행
               </a>
+            </Menu.Item>
+            <Menu.Item className={styles.item} onSelect={() => setEditingProfile(true)}>
+              <CircleUserRound size={14} /> 프로필 바꾸기
             </Menu.Item>
             <Menu.Item className={styles.item} onSelect={() => void signOut()}>
               <LogOut size={14} /> 로그아웃
@@ -50,6 +61,12 @@ export function AccountMenu() {
         </Menu.Portal>
       </Menu.Root>
 
+      {editingProfile && (
+        <ProfileDialog
+          fallbackName={user.name || user.email.split('@')[0]}
+          onClose={() => setEditingProfile(false)}
+        />
+      )}
       <ConfirmDialog
         open={pendingCount > 0}
         title="이 브라우저의 여행을 계정으로 옮길까요?"
@@ -82,7 +99,8 @@ const WELCOME_MS = 3000;
 /** 로그인한 직후 잠깐 뜨는 환영 인사 */
 export function WelcomeToast() {
   const { user, welcome, dismissWelcome } = useAccountStore();
-  const name = welcome && user ? user.name || user.email.split('@')[0] : null;
+  const nickname = useProfileStore((s) => s.profile?.name);
+  const name = welcome && user ? nickname || user.name || user.email.split('@')[0] : null;
 
   useEffect(
     function hideWelcomeLater() {

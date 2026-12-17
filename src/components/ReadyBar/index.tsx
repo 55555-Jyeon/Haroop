@@ -16,8 +16,10 @@ export function ReadyBar({ folder }: { folder: Folder }) {
   if (past || !allConfirmed(folder) || (shared && (!meta || !me))) return null;
 
   const signature = planSignature(folder);
-  const waiting = shared ? meta.members.filter((uid) => meta.agreed?.[uid] !== signature) : [];
-  const mine = shared && me ? !waiting.includes(me.uid) : true;
+  // 함께 가는 사람이 있을 때만 동의를 모은다
+  const together = shared && meta.members.length > 1;
+  const waiting = together ? meta.members.filter((uid) => meta.agreed?.[uid] !== signature) : [];
+  const mine = together && me ? !waiting.includes(me.uid) : true;
 
   return (
     <div className={styles.bar} role="status">
