@@ -21,7 +21,7 @@ export function buildDayPlans(
     const tour = tours?.[i + 1];
     if (!tour) return value;
     const { start, end } = dayWindow(trip, i, all.length);
-    return Math.max(0, end - Math.max(start, tourEnd(tour) / 60));
+    return Math.max(0, end - Math.max(start, (tourEnd(tour) ?? Infinity) / 60));
   });
   const capacities = allocateCapacities(hours, placeCount);
   if (!found || capacities.length === 0) return undefined;
@@ -29,7 +29,7 @@ export function buildDayPlans(
   return capacities.map((capacity, i) => ({
     capacity,
     slots: openSlots(trip, i, capacities.length).filter(
-      (slot) => !tours?.[i + 1] || tourEnd(tours[i + 1]) <= slotStartBy(slot),
+      (slot) => !tours?.[i + 1] || (tourEnd(tours[i + 1]) ?? Infinity) <= slotStartBy(slot),
     ),
     start: i === 0 ? airport : lodging,
     end: i === capacities.length - 1 ? airport : lodging,

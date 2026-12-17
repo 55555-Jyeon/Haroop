@@ -494,7 +494,7 @@ export function ItineraryView(props: ItineraryViewProps) {
           };
           const tour = tours?.[day.day];
           const usualStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
-          const dayStart = tour ? tourEnd(tour) : usualStart;
+          const dayStart = (tour && tourEnd(tour)) ?? usualStart;
           /** 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼워 시각을 계산한다 */
           const scheduleOf = (route: Place[], meals: MealType[]) => {
             // 투어가 있는 날은 투어에서 바로 움직이므로 출발 숙소·공항을 두지 않는다
@@ -643,7 +643,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                 <span className={styles.total}>
                   {route.length === 0
                     ? tour
-                      ? '투어 일정'
+                      ? '자유·투어 일정'
                       : '자유 일정'
                     : [
                         sightCount && `${sightCount}곳`,
@@ -925,7 +925,7 @@ export function ItineraryView(props: ItineraryViewProps) {
               </SortableContext>
 
               {[
-                { title: '투어 시간과 겹쳐 뺐어요', list: free.dropped },
+                { title: '직접 입력한 일정과 겹쳐 뺐어요', list: free.dropped },
                 { title: '비행기 시간에 맞추려고 뺐어요', list: dropped },
               ]
                 .filter(({ list }) => list.length > 0)

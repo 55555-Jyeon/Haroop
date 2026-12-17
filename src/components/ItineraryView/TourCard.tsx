@@ -28,7 +28,7 @@ const directionsTo = (meet: string, city: string, from?: Place | null) => {
   })}`;
 };
 
-/** 그날의 일일 투어. 지도에 없는 상품도 직접 적어 넣는다 */
+/** 직접 입력하는 자유·투어 일정. 지도에 없는 것도 적어 넣는다 */
 export function TourCard({ tour, editing, lodging, city, onChange }: TourCardProps) {
   const [draft, setDraft] = useState<TourType | null>(null);
 
@@ -44,19 +44,20 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
     return (
       <form className={styles.form} onSubmit={submit}>
         <label>
-          <span>투어 이름</span>
-          <input value={draft.name} maxLength={40} placeholder="예: 비에이·후라노 일일 투어" onChange={(e) => set({ name: e.target.value })} />
+          <span>일정 이름</span>
+          <input value={draft.name} maxLength={40} placeholder="예: 자유 일정, 비에이 일일 투어" onChange={(e) => set({ name: e.target.value })} />
         </label>
         <div className={styles.times}>
           <div>
-            <span>만나는 시각</span>
-            <TimeInput label="만나는 시각" value={draft.start} onChange={(start) => set({ start })} />
+            <span>시작 시각 (선택)</span>
+            <TimeInput label="시작 시각" value={draft.start} onChange={(start) => set({ start })} />
           </div>
           <div>
-            <span>끝나는 시각</span>
-            <TimeInput label="끝나는 시각" value={draft.end} onChange={(end) => set({ end })} />
+            <span>끝 시각 (선택)</span>
+            <TimeInput label="끝 시각" value={draft.end} onChange={(end) => set({ end })} />
           </div>
         </div>
+        <p className={styles.hint}>시각을 비우면 하루 전체를 이 일정으로 봐요.</p>
         <label>
           <span>만나는 장소 (선택)</span>
           <input value={draft.meet ?? ''} maxLength={60} placeholder="예: 삿포로역 북쪽 출구" onChange={(e) => set({ meet: e.target.value })} />
@@ -72,7 +73,7 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
           />
         </label>
         <fieldset className={styles.meals}>
-          <legend>투어에 포함된 식사</legend>
+          <legend>이 일정에 포함된 식사</legend>
           {MEALS.map((meal) => (
             <label key={meal}>
               <input
@@ -100,7 +101,7 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
   if (!tour) {
     return editing ? (
       <button type="button" className={styles.add} onClick={() => setDraft(EMPTY)}>
-        <Flag size={14} /> 이날 일일 투어 넣기
+        <Flag size={14} /> 자유·투어 일정 직접 입력
       </button>
     ) : null;
   }
@@ -112,13 +113,13 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
         <strong>{tour.name}</strong>
         {editing && (
           <>
-            <button type="button" aria-label="투어 수정" onClick={() => setDraft(tour)}>
+            <button type="button" aria-label="직접 입력한 일정 수정" onClick={() => setDraft(tour)}>
               <Pencil size={15} />
             </button>
             <button
               type="button"
-              aria-label="투어 삭제"
-              onClick={() => window.confirm(`'${tour.name}' 투어를 뺄까요?`) && onChange(null)}
+              aria-label="직접 입력한 일정 삭제"
+              onClick={() => window.confirm(`'${tour.name}' 일정을 뺄까요?`) && onChange(null)}
             >
               <Trash2 size={15} />
             </button>
@@ -126,7 +127,7 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
         )}
       </div>
       <p className={styles.time}>
-        {tour.start} – {tour.end}
+        {tour.start ? `${tour.start} – ${tour.end}` : '하루 종일'}
       </p>
       {tour.meet && (
         <p>

@@ -26,11 +26,31 @@ describe('afterTour', () => {
   });
 });
 
+describe('시각 없는 일정', () => {
+  const whole: TourType = { ...tour, start: '', end: '', meals: [] };
+
+  it('하루 전체를 비우고 직접 고른 곳만 남긴다', () => {
+    const route = [place('night', { slot: 'night' }), place('mine', { byHand: true })];
+    const result = afterTour(route, ['breakfast', 'lunch', 'dinner'], whole);
+    expect(ids(result.route)).toEqual(['mine']);
+    expect(result.meals).toEqual([]);
+  });
+
+  it('장소를 나눌 때 그날은 비운다', () => {
+    const trip = { originCode: 'ICN', destinationCode: 'CTS', startDate: '2026-12-19', endDate: '2026-12-21' };
+    const plans = buildDayPlans(trip, 8, undefined, { 2: whole })!;
+    expect(plans[1].capacity).toBe(0);
+    expect(plans[1].slots).toEqual([]);
+  });
+});
+
 describe('tourProblem', () => {
-  it('이름과 시각이 있어야 하고, 끝나는 시각이 뒤여야 한다', () => {
+  it('이름이 있어야 하고, 시각은 비우거나 둘 다 순서대로 넣는다', () => {
     expect(tourProblem(tour)).toBeNull();
     expect(tourProblem({ ...tour, name: ' ' })).not.toBeNull();
     expect(tourProblem({ ...tour, end: '' })).not.toBeNull();
+    // 둘 다 비우면 하루 전체다
+    expect(tourProblem({ ...tour, start: '', end: '' })).toBeNull();
     expect(tourProblem({ ...tour, end: '07:00' })).not.toBeNull();
   });
 });

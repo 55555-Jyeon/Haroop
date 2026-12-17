@@ -25,10 +25,10 @@ export function fatalProblems({ airportAt, departure, arrival, tourStart, tourEn
   const problems: string[] = [];
   const limit = departure === undefined ? undefined : departure - AIRPORT_LEAD_MIN;
   if (tourStart !== undefined && arrival !== undefined && tourStart < arrival) {
-    problems.push('투어가 시작할 때 아직 도착 전이에요.');
+    problems.push('직접 입력한 일정이 시작할 때 아직 도착 전이에요.');
   }
   if (tourEnd !== undefined && limit !== undefined && tourEnd > limit) {
-    problems.push('투어가 끝나는 시각이 비행기 시간(2시간 전)보다 늦어요.');
+    problems.push('직접 입력한 일정이 비행기 시간(2시간 전)보다 늦게 끝나요.');
   }
   if (airportAt !== undefined && limit !== undefined && airportAt > limit) {
     problems.push('공항 도착이 비행기 시간(2시간 전)보다 늦어요.');
