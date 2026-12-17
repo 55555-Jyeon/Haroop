@@ -20,6 +20,8 @@ export interface SharedDocType {
   ownerUid: string;
   members: string[];
   names: Record<string, string>;
+  /** 사람별로 동의한 일정의 서명 */
+  agreed?: Record<string, string>;
   lock: LockType | null;
 }
 

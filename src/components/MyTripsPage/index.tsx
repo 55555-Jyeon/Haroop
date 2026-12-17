@@ -1,3 +1,4 @@
+import type { Folder } from '../../types';
 import { useAccountStore, type AccountStatusType } from '../../store/useAccountStore';
 import { useState } from 'react';
 import clsx from 'clsx';
@@ -5,13 +6,20 @@ import { ListChecks, Luggage, Plus, Trash2 } from 'lucide-react';
 import { Illust } from '../Illust';
 import { HOME_HASH } from '../../lib/route';
 import { removalPlan, selectItem, type RemovalKindType } from '../../lib/selection';
+import { STAGE_LABELS, tripStage, type TripStageType } from '../../lib/stage';
 import { splitTrips, toDateString } from '../../lib/trip';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import { useShareStore } from '../../store/useShareStore';
 import { TripCard } from '../TripCard';
 import styles from './style.module.scss';
 
-type TabType = 'upcoming' | 'past';
+type TabType = TripStageType;
+
+const EMPTY_NOTE: Record<TabType, string> = {
+  planning: '계획하고 있는 여행이 없어요.',
+  ready: '일정을 모두 확정하면 여기로 와요.',
+  past: '추억이 된 여행이 아직 없어요.',
+};
 
 const STORAGE_NOTE: Record<AccountStatusType, string> = {
   off: '여행은 지금 쓰는 이 브라우저에 저장돼요.',
@@ -23,13 +31,21 @@ const STORAGE_NOTE: Record<AccountStatusType, string> = {
 export function MyTripsPage() {
   const accountStatus = useAccountStore((st) => st.status);
   const folders = usePlaceStore((s) => s.folders);
-  const [tab, setTab] = useState<TabType>('upcoming');
+  const [tab, setTab] = useState<TabType>('planning');
   const message = useShareStore((s) => s.message);
-  const trips = splitTrips(folders, toDateString(new Date()));
+  const today = toDateString(new Date());
+  const { upcoming, past } = splitTrips(folders, today);
   const sharedIds = usePlaceStore((s) => s.sharedIds);
   const removeFolder = usePlaceStore((s) => s.removeFolder);
   const metas = useShareStore((s) => s.trips);
   const me = useShareStore((s) => s.me);
+  const stageOf = (folder: Folder) =>
+    tripStage(folder, today, sharedIds.includes(folder.id) ? (metas[folder.id] ?? null) : undefined);
+  const trips = {
+    planning: upcoming.filter((f) => stageOf(f) === 'planning'),
+    ready: upcoming.filter((f) => stageOf(f) === 'ready'),
+    past,
+  };
   const remove = useShareStore((s) => s.remove);
   const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -78,10 +94,10 @@ export function MyTripsPage() {
     setRemoving(false);
     finishEditing();
   };
-  const tabs: { value: TabType; label: string }[] = [
-    { value: 'upcoming', label: `계획 중 (${trips.upcoming.length})` },
-    { value: 'past', label: `지난 여행 (${trips.past.length})` },
-  ];
+  const tabs = (Object.keys(STAGE_LABELS) as TabType[]).map((value) => ({
+    value,
+    label: `${STAGE_LABELS[value]} (${trips[value].length})`,
+  }));
 
   return (
     <div className={styles.wrap}>
@@ -150,7 +166,7 @@ export function MyTripsPage() {
       {trips[tab].length === 0 ? (
         <div className={styles.empty}>
           <Illust icon={Luggage} size={88} />
-          <p>{tab === 'upcoming' ? '계획 중인 여행이 없어요.' : '지난 여행이 아직 없어요.'}</p>
+          <p>{EMPTY_NOTE[tab]}</p>
         </div>
       ) : (
         <ul className={styles.list}>

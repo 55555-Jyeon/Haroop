@@ -49,6 +49,8 @@ interface ShareStore {
   remove: (id: string) => Promise<boolean>;
   /** 계정 삭제 전에 함께 짜는 여행을 정리한다 */
   removeAll: () => Promise<void>;
+  /** 지금 일정에 동의한다 */
+  agree: (id: string, signature: string) => Promise<void>;
   dismissMessage: () => void;
 }
 
@@ -404,6 +406,16 @@ export const useShareStore = create<ShareStore>()((set, get) => {
           [],
           null,
         );
+      }
+    },
+
+    agree: async (id, signature) => {
+      const { me } = get();
+      if (!cloud || !me) return;
+      try {
+        await cloud.agree(id, me.uid, signature);
+      } catch (error) {
+        set({ message: `동의를 저장하지 못했어요. 잠시 후 다시 눌러 주세요.${codeOf(error)}` });
       }
     },
 

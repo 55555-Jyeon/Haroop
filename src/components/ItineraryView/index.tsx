@@ -876,7 +876,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                         )}
                         {dayEditing && !isAnchor && (
                           <span className={styles.stopActions}>
-                            <PlaceActions folderId={folderId} place={place} />
+                            <PlaceActions folderId={folderId} place={place} fixable />
                             <MoveMenu
                               placeId={place.id}
                               name={place.name}

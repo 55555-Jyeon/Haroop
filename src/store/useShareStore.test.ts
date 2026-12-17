@@ -31,6 +31,7 @@ function fakeShare() {
     join: vi.fn(async () => {}),
     leave: vi.fn(async () => {}),
     remove: vi.fn(async () => {}),
+    agree: vi.fn(async () => {}),
     acquire: vi.fn(async () => serialize(trip('s1', '도쿄'))),
     write: vi.fn(async () => {}),
     release: vi.fn(async () => {}),

@@ -32,10 +32,15 @@
 .tabs {
   display: flex;
   gap: 0.4rem;
+  // 좁은 화면에서는 한 줄로 두고 옆으로 밀어 본다
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab {
   @include reset-button;
+  flex: none;
+  white-space: nowrap;
   font-size: 0.85rem;
   padding: 0.35rem 0.9rem;
   border: 1px solid $border;

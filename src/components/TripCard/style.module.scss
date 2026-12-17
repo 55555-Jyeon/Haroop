@@ -35,6 +35,15 @@
   color: $text-sub;
 }
 
+.photo {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 9rem;
+  object-fit: cover;
+  border-radius: $radius-sm;
+  margin-bottom: 0.5rem;
+}
+
 .arrow {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -54,4 +63,9 @@
 .selected:hover {
   border-color: $danger;
   background: tint($danger, 14%);
+}
+
+// 사진이 첫 줄을 쓰면 화살표는 한 줄 내려간다
+.photo ~ .arrow {
+  grid-row: 2 / span 2;
 }

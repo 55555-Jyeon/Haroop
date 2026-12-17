@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Sparkles } from 'lucide-react';
 import { Loading } from '../Loading';
 import type { DayStatusType } from '../../lib/dayCheck';
+import { keepFixed } from '../../lib/fixed';
 import { buildDayPlans } from '../../lib/dayPlans';
 import { blankItinerary } from '../../lib/manualPlan';
 import { buildItinerary, clampDayCount, MAX_DAYS, mergeAiPlan } from '../../lib/itinerary';
@@ -62,15 +63,18 @@ export function Planner({ folder, focusDay, onStatusChange }: PlannerProps) {
   const selectedDays = tripDays || Math.min(dayCount, maxSelectableDays);
 
   const handleRecommend = async () => {
-    const losing = folder.confirmed?.length ? '확정한 날도 풀려요. ' : '';
-    if ((folder.itinerary?.manual || losing) && !window.confirm(`${losing}손으로 옮긴 순서가 사라져요. 일정을 다시 짤까요?`)) return;
+    if (
+      folder.itinerary?.manual &&
+      !window.confirm('확정한 날과 고정한 곳은 두고, 나머지 순서는 새로 짜요. 계속할까요?')
+    )
+      return;
     const { id: folderId, places, name, country } = folder;
     const lodging = folder.lodging ?? undefined;
     const plans = folder.trip && buildDayPlans(folder.trip, places.length, lodging);
     const draft = buildItinerary(places, selectedDays, lodging, plans);
     const createdAt = Date.now();
     const base = { dayCount: selectedDays, ...(lodging ? { lodging } : {}) };
-    setItinerary(folderId, { ...base, days: draft, source: 'local', createdAt });
+    setItinerary(folderId, keepFixed(folder, { ...base, days: draft, source: 'local', createdAt }));
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -101,13 +105,16 @@ export function Planner({ folder, focusDay, onStatusChange }: PlannerProps) {
       return;
     }
     // 순서가 바뀐 새 일정이므로 createdAt을 새로 준다. 초안 기준으로 받던 이동 시간이 섞이지 않게 한다
-    setItinerary(folderId, {
-      ...base,
-      days: merged.days,
-      source: 'ai',
-      summary: merged.summary,
-      createdAt: Math.max(Date.now(), createdAt + 1),
-    });
+    setItinerary(
+      folderId,
+      keepFixed(folder, {
+        ...base,
+        days: merged.days,
+        source: 'ai',
+        summary: merged.summary,
+        createdAt: Math.max(Date.now(), createdAt + 1),
+      }),
+    );
     setAiStatus('applied');
   };
 

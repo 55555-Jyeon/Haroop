@@ -17,6 +17,8 @@ export interface ShareCloudType {
   create: (id: string, data: string, owner: { uid: string; name: string }) => Promise<void>;
   join: (id: string, me: { uid: string; name: string }) => Promise<void>;
   leave: (id: string, uid: string) => Promise<void>;
+  /** 내 동의를 적는다 */
+  agree: (id: string, uid: string, signature: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** 수정 권한을 얻고 최신 여행 JSON을 돌려준다. 다른 사람이 수정 중이면 실패한다 */
   acquire: (id: string, holder: HolderType) => Promise<string>;
@@ -103,6 +105,7 @@ export async function loadCloud(): Promise<CloudType> {
                 ownerUid: String(v.ownerUid),
                 members: v.members as string[],
                 names: (v.names ?? {}) as Record<string, string>,
+                agreed: (v.agreed ?? {}) as Record<string, string>,
                 lock: v.lock ? { ...v.lock, at: v.lock.at.toMillis() } : null,
               };
             }),
@@ -123,6 +126,7 @@ export async function loadCloud(): Promise<CloudType> {
       store.updateDoc(sharedDoc(id), { members: store.arrayUnion(me.uid), [`names.${me.uid}`]: me.name }),
     leave: (id, uid) =>
       store.updateDoc(sharedDoc(id), { members: store.arrayRemove(uid), [`names.${uid}`]: store.deleteField() }),
+    agree: (id, uid, signature) => store.updateDoc(sharedDoc(id), { [`agreed.${uid}`]: signature }),
     remove: (id) => store.deleteDoc(sharedDoc(id)),
     // 트랜잭션은 오프라인이면 실패하므로, 연결 없이 수정을 시작하지 않는다
     acquire: (id, holder) =>

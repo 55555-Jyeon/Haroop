@@ -1,4 +1,4 @@
-import { keepConfirmed } from '../lib/confirm';
+import { keepConfirmed, lockedIds } from '../lib/confirm';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TravelModeType } from '../lib/googleMaps';
@@ -44,6 +44,10 @@ interface PlaceStore {
   removeFolder: (id: string) => void;
   addPlaceToFolder: (folderId: string, place: Place) => void;
   removePlaceFromFolder: (folderId: string, placeId: string) => void;
+  /** 지금 날에 고정하거나 푼다 */
+  toggleFixedDay: (folderId: string, placeId: string) => void;
+  /** 대표 사진. null이면 뺀다 */
+  setPhoto: (folderId: string, photo: string | null) => void;
   /** [꼭 가기] 켜고 끄기 */
   togglePinned: (folderId: string, placeId: string) => void;
   /** 뺀 곳을 꼭 가는 곳으로 되살린다 */
@@ -206,7 +210,13 @@ export const usePlaceStore = create<PlaceStore>()(
         set((state) => ({
           folders: editFolder(state, folderId, (folder) => ({
             ...folder,
-            places: folder.places.map((p) => (p.id === placeId ? { ...p, pinned: p.pinned === false } : p)),
+            places: folder.places.map((p) => {
+              if (p.id !== placeId) return p;
+              // 꼭 가기를 끄면 날짜 고정도 푼다
+              const { fixedDay, ...rest } = p;
+              const pinned = p.pinned === false;
+              return { ...rest, pinned, ...(pinned && fixedDay ? { fixedDay } : {}) };
+            }),
           })),
         })),
 
@@ -241,7 +251,8 @@ export const usePlaceStore = create<PlaceStore>()(
         set((state) => ({
           lastRemoved: null,
           folders: editFolder(state, folderId, (folder) => {
-            const kept = folder.places.filter((p) => p.pinned !== false);
+            const locked = lockedIds(folder);
+            const kept = folder.places.filter((p) => p.pinned !== false || locked.has(p.id));
             // 이미 담았거나 뺀 곳, 숙소, 추천 안에서 겹치는 곳은 건너뛴다
             const taken = [...kept, ...(folder.excluded ?? []), ...(folder.lodging ? [folder.lodging] : [])];
             const takeNew = (candidates: Place[]) =>
@@ -363,6 +374,26 @@ export const usePlaceStore = create<PlaceStore>()(
         })),
 
       lastRemoved: null,
+
+      toggleFixedDay: (folderId, placeId) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => ({
+            ...folder,
+            places: folder.places.map((p) => {
+              if (p.id !== placeId) return p;
+              const { fixedDay, ...rest } = p;
+              return fixedDay ? rest : { ...rest, fixedDay: true, pinned: true };
+            }),
+          })),
+        })),
+
+      setPhoto: (folderId, photo) =>
+        set((state) => ({
+          folders: editFolder(state, folderId, (folder) => {
+            const { photo: _old, ...rest } = folder;
+            return photo ? { ...rest, photo } : rest;
+          }),
+        })),
 
       setConfirmed: (folderId, confirmed) =>
         set((state) => ({ folders: editFolder(state, folderId, (folder) => ({ ...folder, confirmed })) })),

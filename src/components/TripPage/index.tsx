@@ -13,7 +13,9 @@ import { PlacesDrawer } from '../PlacesDrawer';
 import { PlanHeader } from '../PlanHeader';
 import { PlanSheet } from '../PlanSheet';
 import { Planner } from '../Planner';
+import { ReadyBar } from '../ReadyBar';
 import { ShareBar } from '../ShareBar';
+import { TripPhoto } from '../TripPhoto';
 import styles from './style.module.scss';
 
 export function TripPage({ id }: { id: string }) {
@@ -61,6 +63,8 @@ export function TripPage({ id }: { id: string }) {
       <PlanSheet>
         <PlanHeader folder={folder} onAddPlaces={() => setDrawerOpen(true)} />
         <ShareBar folder={folder} />
+        <ReadyBar folder={folder} />
+        <TripPhoto folder={folder} />
         {job && !drawerOpen && (
           <div className={styles.job}>
             <p className={clsx({ [styles.jobError]: job.status === 'error' })} role="status">

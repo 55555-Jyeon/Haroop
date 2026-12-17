@@ -15,3 +15,9 @@ export function keepConfirmed(before: Folder, after: Folder): Folder {
 /** 숙소에 target 시각에 닿으려면 마지막 장소에서 나와야 하는 시각(분) */
 export const leaveForArrival = (last: { arrive: number; leave: number }, arrival: number, target: number) =>
   Math.max(last.arrive, last.leave + target - arrival);
+
+/** 확정한 날에 있는 곳. 초안을 다시 만들어도 남긴다 */
+export const lockedIds = (folder: Folder) =>
+  new Set(
+    folder.itinerary?.days.filter((d) => folder.confirmed?.includes(d.day)).flatMap((d) => d.placeIds) ?? [],
+  );

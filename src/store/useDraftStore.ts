@@ -1,3 +1,4 @@
+import { lockedIds } from '../lib/confirm';
 import { create } from 'zustand';
 import { airportPlace, findAirport } from '../lib/airports';
 import { draftCounts, requestDraft, resolveSuggestions, SPARE_COUNT, type MissedPlace } from '../lib/draft';
@@ -50,7 +51,8 @@ export const useDraftStore = create<DraftStore>()((set, get) => ({
 
     report('loading', 'AI가 갈 만한 곳을 고르는 중이에요…');
     try {
-      const kept = folder.places.filter((p) => p.pinned !== false);
+      const locked = lockedIds(folder);
+      const kept = folder.places.filter((p) => p.pinned !== false || locked.has(p.id));
       const excluded = folder.excluded ?? [];
       const prefs = folder.prefs ?? DEFAULT_PREFS;
       const counts = draftCounts(trip, prefs, kept);

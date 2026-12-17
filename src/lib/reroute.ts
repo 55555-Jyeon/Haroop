@@ -1,5 +1,6 @@
 import type { Folder, Itinerary } from '../types';
 import { buildDayPlans } from './dayPlans';
+import { keepFixed } from './fixed';
 import { buildItinerary } from './itinerary';
 import { keepOrder } from './manualPlan';
 import { tripDayCount } from './trip';
@@ -11,14 +12,14 @@ export function planItinerary(folder: Folder, dayCount: number, now = Date.now()
   const lodging = folder.lodging ?? undefined;
   const days = trip ? tripDayCount(trip.startDate, trip.endDate) : dayCount;
   const plans = trip && buildDayPlans(trip, places.length, lodging, folder.tours);
-  return {
+  return keepFixed(folder, {
     dayCount: days,
     days: buildItinerary(places, days, lodging, plans),
     source: 'local',
     // 새 일정으로 보이게 해서 이동 시간을 다시 받는다
     createdAt: Math.max(now, (folder.itinerary?.createdAt ?? 0) + 1),
     ...(lodging ? { lodging } : {}),
-  };
+  });
 }
 
 /** 일정이 있으면 다시 계산한다(직접 정리한 일정은 순서 유지). 없으면 그대로 둔다 */

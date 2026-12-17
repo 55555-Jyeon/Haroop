@@ -73,6 +73,13 @@ service cloud.firestore {
         && request.resource.data.members == resource.data.members.removeAll([me()])
         && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()]);
 
+      // 동의: 내 칸만 바꾼다
+      allow update: if isMember()
+        && changed().hasOnly(['agreed'])
+        && request.resource.data.agreed.diff(resource.data.get('agreed', {})).affectedKeys().hasOnly([me()])
+        && request.resource.data.agreed[me()] is string
+        && request.resource.data.agreed[me()].size() <= 20;
+
       // 수정 권한 얻기·갱신: 저장은 권한을 가진 상태에서만 함께 할 수 있다
       allow update: if isMember()
         && lockIsFree()

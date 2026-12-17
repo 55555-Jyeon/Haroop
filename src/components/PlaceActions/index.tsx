@@ -1,11 +1,12 @@
 import clsx from 'clsx';
-import { Pin, X } from 'lucide-react';
+import { Lock, Pin, X } from 'lucide-react';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Place } from '../../types';
 import styles from './style.module.scss';
 
 /** 장소마다 붙는 [꼭 가기]·[빼기] */
-export function PlaceActions({ folderId, place }: { folderId: string; place: Place }) {
+export function PlaceActions({ folderId, place, fixable }: { folderId: string; place: Place; fixable?: boolean }) {
+  const toggleFixedDay = usePlaceStore((s) => s.toggleFixedDay);
   const togglePinned = usePlaceStore((s) => s.togglePinned);
   const removePlace = usePlaceStore((s) => s.removePlaceFromFolder);
   const isPinned = place.pinned !== false;
@@ -21,6 +22,17 @@ export function PlaceActions({ folderId, place }: { folderId: string; place: Pla
       >
         <Pin size={13} /> 꼭 가기
       </button>
+      {fixable && (
+        <button
+          type="button"
+          className={clsx(styles.button, { [styles.pinned]: place.fixedDay })}
+          aria-pressed={Boolean(place.fixedDay)}
+          aria-label={`${place.name} 이 날에 고정`}
+          onClick={() => toggleFixedDay(folderId, place.id)}
+        >
+          <Lock size={13} /> 이 날에 고정
+        </button>
+      )}
       <button
         type="button"
         className={styles.button}

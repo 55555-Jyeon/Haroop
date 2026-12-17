@@ -26,6 +26,7 @@ export function TripCard({ folder, showFlight, onSelect, selected, disabled }: T
   const destination = trip && findAirport(trip.destinationCode)?.city;
   const content = (
     <>
+      {folder.photo && <img className={styles.photo} src={folder.photo} alt="" />}
       <span className={styles.name}>
         {folder.name}
         {destination && destination !== folder.name && <small> · {destination}</small>}

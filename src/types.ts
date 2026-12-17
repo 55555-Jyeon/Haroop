@@ -15,6 +15,8 @@ export interface Place {
   byHand?: boolean;
   /** 직접 입력한 자유·투어 일정 안에 넣은 곳 */
   inTour?: boolean;
+  /** 다시 추천받아도 지금 날에 둔다 */
+  fixedDay?: boolean;
   /** false면 AI가 골라 넣은 곳이라 다시 추천 때 바뀔 수 있다. 없거나 true면 꼭 가는 곳 */
   pinned?: boolean;
   /** AI가 추천한 이유 한 줄 */
@@ -145,6 +147,8 @@ export interface Folder {
   tours?: Record<number, TourType>;
   /** 확정한 일차 */
   confirmed?: number[];
+  /** 이번 여행의 best cut. 줄여서 담은 data URL */
+  photo?: string;
   id: string;
   name: string;
   country: string;

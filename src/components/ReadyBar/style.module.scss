@@ -1,0 +1,27 @@
+@use '../../styles/tokens' as *;
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  border: 1px solid $primary;
+  border-radius: $radius-sm;
+  padding: 0.7rem 0.9rem;
+
+  p {
+    flex: 1;
+    min-width: 10rem;
+  }
+
+  button {
+    @include reset-button;
+    min-height: 40px;
+    padding: 0 0.9rem;
+    font-weight: 700;
+    color: $on-primary;
+    background: $primary;
+    border-radius: $radius-sm;
+  }
+}
