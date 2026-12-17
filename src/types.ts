@@ -13,6 +13,8 @@ export interface Place {
   officialName?: string;
   /** 사용자가 직접 넣거나 다른 날로 옮긴 곳. 비행기 시간에 맞출 때 자동으로 빼지 않는다 */
   byHand?: boolean;
+  /** 직접 입력한 자유·투어 일정 안에 넣은 곳 */
+  inTour?: boolean;
   /** false면 AI가 골라 넣은 곳이라 다시 추천 때 바뀔 수 있다. 없거나 true면 꼭 가는 곳 */
   pinned?: boolean;
   /** AI가 추천한 이유 한 줄 */
@@ -132,6 +134,8 @@ export interface TourType {
   end: string;
   meet?: string;
   note?: string;
+  /** 투어는 안에 넣은 곳을 차량으로 다닌다. 없으면 투어 */
+  kind?: 'tour' | 'free';
   /** 투어에 포함된 식사 */
   meals: ('breakfast' | 'lunch' | 'dinner')[];
 }

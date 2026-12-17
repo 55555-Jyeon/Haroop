@@ -27,7 +27,14 @@ interface PlaceStore {
   /** 하루 시작 시각. null이면 기본값으로 */
   setDayStart: (folderId: string, day: number, minutes: number | null) => void;
   /** 일정의 day일에 장소를 넣는다. meal이 있으면 그 끼니의 식당 */
-  addPlaceToDay: (folderId: string, place: Place, day: number, meal?: MealType, afterId?: string) => void;
+  addPlaceToDay: (
+    folderId: string,
+    place: Place,
+    day: number,
+    meal?: MealType,
+    afterId?: string,
+    inTour?: boolean,
+  ) => void;
   /** 일정의 한 곳을 다른 후보로 바꾼다 */
   swapPlace: (folderId: string, oldId: string, place: Place, day: number) => void;
   /** 여행 구간·날짜·항공편 저장. 구간·날짜가 바뀌면 일정을 지우고, 항공 시각이 바뀌면 다시 계산 */
@@ -256,9 +263,11 @@ export const usePlaceStore = create<PlaceStore>()(
           folders: editFolder(state, folderId, (folder) => movePlace(folder, placeId, toDay, toIndex)),
         })),
 
-      addPlaceToDay: (folderId, place, day, meal, afterId) =>
+      addPlaceToDay: (folderId, place, day, meal, afterId, inTour) =>
         set((state) => ({
-          folders: editFolder(state, folderId, (folder) => addToDay(folder, place, day, meal, Date.now(), afterId)),
+          folders: editFolder(state, folderId, (folder) =>
+            addToDay(folder, place, day, meal, Date.now(), afterId, inTour),
+          ),
         })),
 
       swapPlace: (folderId, oldId, place, day) =>

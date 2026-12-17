@@ -34,7 +34,7 @@ import { mealGaps, mealsFor } from '../../lib/meals';
 import { findAirport } from '../../lib/airports';
 import { isMeal, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { haversineKm } from '../../lib/geo';
-import { afterTour, tourEnd } from '../../lib/tour';
+import { afterTour, isCarLeg, tourEnd } from '../../lib/tour';
 import { TourCard } from './TourCard';
 import { fitToDeparture } from '../../lib/fitFlight';
 import { buildSchedule, formatClock, parseClock, WALK_LIMIT_MIN, type ScheduleItemType } from '../../lib/schedule';
@@ -136,7 +136,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
-  const [adding, setAdding] = useState<{ day: number; meal?: MealType; swapId?: string } | null>(null);
+  const [adding, setAdding] = useState<{ day: number; meal?: MealType; swapId?: string; inTour?: boolean } | null>(null);
   const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
   const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
   const visits = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.visits);
@@ -262,6 +262,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const autoModeOf = (dayIndex: number, stops: Stop[], from: Place, to: Place) => {
     const at = stops.findIndex((s) => s.place.id === from.id);
     const adjacent = stops[at + 1]?.place.id === to.id;
+    if (isCarLeg(tours?.[itinerary.days[dayIndex].day], to)) return 'driving';
     return plannedMode(from, to, mode, {
       noTransit: noTransit?.[transitKey(from.id, to.id)],
       walkRoute: adjacent ? itinerary.travel?.walking?.[dayIndex]?.[at] : undefined,
@@ -337,6 +338,7 @@ export function ItineraryView(props: ItineraryViewProps) {
             .concat(toAirport(day))
             .filter(([from, to]) => {
               const key = transitKey(from.id, to.id);
+              if (isCarLeg(current?.tours?.[day.day], to)) return false;
               if ((current?.legModes?.[key] ?? mode) !== 'transit' || current?.noTransit?.[key]) return false;
               return current?.transitMinutes?.[key] === undefined && !autoAsked.has(`${folderId}:${key}`);
             });
@@ -494,12 +496,17 @@ export function ItineraryView(props: ItineraryViewProps) {
           };
           const tour = tours?.[day.day];
           const usualStart = dayStarts?.[day.day] ?? dayStartMinutes(trip, dayIndex, prefs?.startAt);
-          const dayStart = (tour && tourEnd(tour)) ?? usualStart;
+          const hasInside = Boolean(tour) && planned.some((p) => p.inTour);
+          // 일정 안에 넣은 곳이 있으면 그 시작 시각부터, 없으면 끝난 뒤부터 계산한다
+          const dayStart = tour
+            ? ((hasInside ? parseClock(tour.start) : tourEnd(tour)) ?? usualStart)
+            : usualStart;
           /** 화면 순서 그대로: 장소 사이에 식당이 아직 없는 끼니를 끼워 시각을 계산한다 */
           const scheduleOf = (route: Place[], meals: MealType[]) => {
             // 투어가 있는 날은 투어에서 바로 움직이므로 출발 숙소·공항을 두지 않는다
             const stops = toStops(route, tour ? { end: ends.end } : ends);
-            const gaps = mealGaps(route, meals);
+            const inside = tour ? route.filter((p) => p.inTour).length : 0;
+            const gaps = mealGaps(route.slice(inside), meals).map((gap) => ({ ...gap, index: gap.index + inside }));
             const items: ScheduleItemType[] = stops.map((s) => ({
               kind: 'place',
               key: s.key,
@@ -511,6 +518,9 @@ export function ItineraryView(props: ItineraryViewProps) {
               const at = route.length ? firstVisit + gap.index : 0;
               items.splice(at, 0, { kind: 'gap', key: `gap-${gap.meal}`, meal: gap.meal });
             });
+            // 일정 안의 곳 다음부터는 끝 시각 이후에 시작한다
+            const next = items[firstVisit + inside];
+            if (inside && next) next.from = tour && tourEnd(tour);
             const schedule = buildSchedule(items, {
               start: dayStart,
               visits,
@@ -613,6 +623,7 @@ export function ItineraryView(props: ItineraryViewProps) {
             }),
             missingMeals: gaps.map((gap) => gap.meal),
             droppedCount: free.dropped.length + dropped.length,
+            overTour: route.some((p) => p.inTour && times[p.id]?.leave > ((tour && tourEnd(tour)) ?? Infinity)),
           });
           const status: DayStatusType | undefined = problems.length
             ? 'error'
@@ -705,6 +716,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                 lodging={itinerary.lodging}
                 city={city}
                 onChange={(value) => setTour(folderId, day.day, value)}
+                onAddPlace={() => setAdding({ day: day.day, inTour: true })}
               />
 
               {loadingDay === day.day && emptyLegs.length > 0 && (
@@ -789,7 +801,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                             onAdd={
                               isMeal(place.slot)
                                 ? undefined
-                                : (other) => addPlaceToDay(folderId, other, day.day, undefined, place.id)
+                                : (other) => addPlaceToDay(folderId, other, day.day, undefined, place.id, place.inTour)
                             }
                           />
                         )}
@@ -909,7 +921,10 @@ export function ItineraryView(props: ItineraryViewProps) {
                           day={day.day}
                           index={stop.order - 1}
                           disabled={!editing}
-                          className={isMeal(place.slot) ? styles.mealStop : undefined}
+                          className={clsx({
+                            [styles.mealStop]: isMeal(place.slot),
+                            [styles.tourStop]: tour && place.inTour,
+                          })}
                         >
                           {body}
                         </SortableStop>
@@ -1021,6 +1036,7 @@ export function ItineraryView(props: ItineraryViewProps) {
           day={adding.day}
           meal={adding.meal}
           swapId={adding.swapId}
+          inTour={adding.inTour}
           onClose={() => setAdding(null)} />
       )}
     </div>

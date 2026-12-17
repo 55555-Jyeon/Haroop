@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Flag, Pencil, Trash2 } from 'lucide-react';
+import { Flag, Pencil, Plus, Trash2 } from 'lucide-react';
 import { MEALS, SLOT_LABELS } from '../../lib/slots';
 import { tourProblem } from '../../lib/tour';
 import type { Place, TourType } from '../../types';
@@ -13,6 +13,7 @@ interface TourCardProps {
   lodging?: Place | null;
   city: string;
   onChange: (tour: TourType | null) => void;
+  onAddPlace: () => void;
 }
 
 const EMPTY: TourType = { name: '', start: '', end: '', meals: [] };
@@ -29,7 +30,7 @@ const directionsTo = (meet: string, city: string, from?: Place | null) => {
 };
 
 /** 직접 입력하는 자유·투어 일정. 지도에 없는 것도 적어 넣는다 */
-export function TourCard({ tour, editing, lodging, city, onChange }: TourCardProps) {
+export function TourCard({ tour, editing, lodging, city, onChange, onAddPlace }: TourCardProps) {
   const [draft, setDraft] = useState<TourType | null>(null);
 
   if (draft && editing) {
@@ -58,6 +59,15 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
           </div>
         </div>
         <p className={styles.hint}>시각을 비우면 하루 전체를 이 일정으로 봐요.</p>
+        <fieldset className={styles.meals}>
+          <legend>안에 넣은 장소의 이동</legend>
+          {(['tour', 'free'] as const).map((kind) => (
+            <label key={kind}>
+              <input type="radio" name="kind" checked={(draft.kind ?? 'tour') === kind} onChange={() => set({ kind })} />
+              {kind === 'tour' ? '투어 (차량)' : '자유 (평소 이동 수단)'}
+            </label>
+          ))}
+        </fieldset>
         <label>
           <span>만나는 장소 (선택)</span>
           <input value={draft.meet ?? ''} maxLength={60} placeholder="예: 삿포로역 북쪽 출구" onChange={(e) => set({ meet: e.target.value })} />
@@ -139,6 +149,11 @@ export function TourCard({ tour, editing, lodging, city, onChange }: TourCardPro
       )}
       {tour.meals.length > 0 && <p>식사 포함: {tour.meals.map((m) => SLOT_LABELS[m]).join('·')}</p>}
       {tour.note && <p className={styles.note}>{tour.note}</p>}
+      {editing && (
+        <button type="button" className={styles.add} onClick={onAddPlace}>
+          <Plus size={14} /> 이 일정에 장소 추가
+        </button>
+      )}
     </div>
   );
 }

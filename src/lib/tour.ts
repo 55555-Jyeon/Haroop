@@ -14,6 +14,9 @@ export function tourProblem({ name, start, end }: TourType): string | null {
   return to > from ? null : '끝 시각은 시작 시각보다 뒤여야 해요.';
 }
 
+/** 그곳으로 가는 구간이 투어 차량 이동인지 */
+export const isCarLeg = (tour: TourType | undefined, to: Place) => Boolean(tour && tour.kind !== 'free' && to.inTour);
+
 /** 직접 입력한 일정이 끝나는 시각(분). 시각을 비운 하루 전체 일정이면 없다 */
 export const tourEnd = (tour: TourType) => parseClock(tour.end);
 
@@ -25,9 +28,12 @@ export function afterTour(route: Place[], meals: MealType[], tour: TourType) {
   // 하루 전체 일정이면 남는 시간이 없다
   const end = tourEnd(tour) ?? Infinity;
   const fits = (p: Place) => p.byHand || p.pinned || end <= (p.slot ? slotStartBy(p.slot) : ANY_START_BY);
+  // 일정 안에 넣은 곳이 먼저, 나머지는 그 뒤
+  const inside = route.filter((p) => p.inTour);
+  const taken = (meal: MealType) => tour.meals.includes(meal) || inside.some((p) => p.slot === meal);
   return {
-    route: route.filter(fits),
-    meals: meals.filter((meal) => !tour.meals.includes(meal) && end <= slotStartBy(meal)),
-    dropped: route.filter((p) => !fits(p)),
+    route: [...inside, ...route.filter((p) => !p.inTour && fits(p))],
+    meals: meals.filter((meal) => !taken(meal) && end <= slotStartBy(meal)),
+    dropped: route.filter((p) => !p.inTour && !fits(p)),
   };
 }

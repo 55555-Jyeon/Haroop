@@ -47,6 +47,8 @@ export interface DayFactsType {
   longLegs: string[];
   missingMeals: MealType[];
   droppedCount: number;
+  /** 자유·투어 일정 안의 곳이 끝 시각을 넘는지 */
+  overTour?: boolean;
 }
 
 /** 일정 전체 점검에서 보여 줄 확인할 점 */
@@ -60,6 +62,7 @@ export function checkDay(day: DayFactsType): string[] {
     day.longLegs.length > 0 && `이동이 1시간 넘게 걸려요: ${day.longLegs.join(', ')}`,
     day.missingMeals.length > 0 &&
       `${day.missingMeals.map((meal) => SLOT_LABELS[meal]).join('·')} 식당이 아직 정해지지 않았어요.`,
+    day.overTour && '직접 입력한 일정 안의 장소가 끝 시각을 넘어요.',
     day.droppedCount > 0 && `시간이 안 맞아 뺀 곳이 ${day.droppedCount}곳 있어요.`,
   ].filter((issue): issue is string => Boolean(issue));
 }

@@ -703,3 +703,9 @@
   gap: 0.35rem;
   font-size: 0.8125rem;
 }
+
+// 직접 입력한 자유·투어 일정 안에 넣은 곳
+.tourStop {
+  border-left: 2px solid $primary;
+  padding-left: 0.5rem;
+}

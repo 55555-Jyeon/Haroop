@@ -28,6 +28,8 @@ interface AddToDayDialogProps {
   meal?: MealType;
   /** 있으면 넣는 대신 이 장소를 바꾼다 */
   swapId?: string;
+  /** 직접 입력한 자유·투어 일정 안에 넣는다 */
+  inTour?: boolean;
   onClose: () => void;
 }
 
@@ -53,7 +55,7 @@ const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
 };
 
 /** 그날 일정에 넣을 장소나 식당 고르기: 담아 둔 곳 또는 새로 검색 */
-export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClose }: AddToDayDialogProps) {
+export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTour, onClose }: AddToDayDialogProps) {
   const folder = usePlaceStore((s) => s.folders.find((f) => f.id === folderId));
   const addPlaceToDay = usePlaceStore((s) => s.addPlaceToDay);
   const swapPlace = usePlaceStore((s) => s.swapPlace);
@@ -96,7 +98,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, onClo
 
   const add = (place: Place) => {
     if (swapId) swapPlace(folderId, swapId, place, day);
-    else addPlaceToDay(folderId, place, day, meal);
+    else addPlaceToDay(folderId, place, day, meal, undefined, inTour);
     onClose();
   };
 

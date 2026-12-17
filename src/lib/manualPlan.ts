@@ -56,8 +56,9 @@ export function movePlace(folder: Folder, placeId: string, toDay: number, toInde
   if (from === to && index === fromIndex) return folder;
   routes[to].splice(index, 0, place);
   // 다른 날로 옮긴 곳은 사용자가 고른 곳이다
+  const moved = ({ inTour: _inTour, ...p }: Place): Place => ({ ...p, byHand: true });
   const next =
-    from === to ? folder : { ...folder, places: folder.places.map((p) => (p.id === placeId ? { ...p, byHand: true } : p)) };
+    from === to ? folder : { ...folder, places: folder.places.map((p) => (p.id === placeId ? moved(p) : p)) };
   return { ...next, itinerary: toManual(next, itinerary, routes, now) };
 }
 
@@ -105,22 +106,25 @@ export function addToDay(
   meal?: MealType,
   now = Date.now(),
   afterId?: string,
+  inTour?: boolean,
 ): Folder {
   const itinerary = folder.itinerary ?? (folder.trip && blankItinerary(folder.trip));
   const to = itinerary?.days.findIndex((d) => d.day === day) ?? -1;
   if (!itinerary || to < 0 || folder.lodging?.id === place.id) return folder;
 
-  const { slot, ...rest } = folder.places.find((p) => p.id === place.id) ?? place;
+  const { slot, inTour: _inTour, ...rest } = folder.places.find((p) => p.id === place.id) ?? place;
   // 장소로 넣으면 식사 표시만 떼고, 다른 시간대는 남긴다
   const nextSlot = meal ?? (isMeal(slot) ? undefined : slot);
-  const added: Place = { ...rest, byHand: true, ...(nextSlot ? { slot: nextSlot } : {}) };
+  const added: Place = { ...rest, byHand: true, ...(nextSlot ? { slot: nextSlot } : {}), ...(inTour ? { inTour } : {}) };
   const places = folder.places.some((p) => p.id === added.id)
     ? folder.places.map((p) => (p.id === added.id ? added : p))
     : [...folder.places, added];
 
   const routes = routesOf(itinerary, places).map((route) => route.filter((p) => p.id !== added.id));
   const after = routes[to].findIndex((p) => p.id === afterId);
-  routes[to].splice(after < 0 ? insertIndex(routes[to], meal) : after + 1, 0, added);
+  // 일정 안에 넣는 곳은 먼저 넣은 곳 바로 뒤에 놓는다
+  const fallback = inTour ? routes[to].filter((p) => p.inTour).length : insertIndex(routes[to], meal);
+  routes[to].splice(after < 0 ? fallback : after + 1, 0, added);
   const next = {
     ...folder,
     places,
@@ -135,7 +139,7 @@ export function swapInDay(folder: Folder, oldId: string, place: Place, day: numb
   const old = folder.places.find((p) => p.id === oldId);
   if (!old || oldId === place.id) return folder;
   const meal = isMeal(old.slot) ? old.slot : undefined;
-  const added = addToDay(folder, place, day, meal, now, oldId);
+  const added = addToDay(folder, place, day, meal, now, oldId, old.inTour);
   if (added === folder) return folder;
   const places = added.places.filter((p) => p.id !== oldId);
   const { pinned: _pinned, ...spare } = old;

@@ -42,8 +42,9 @@ export function shortWalkMinutes(from: Place, to: Place, limit = WALK_LIMIT_MIN)
 
 /** 하루의 순서. 장소 또는 아직 식당이 없는 끼니 */
 export type ScheduleItemType =
-  | { kind: 'place'; key: string; place: Place; anchor: boolean }
-  | { kind: 'gap'; key: string; meal: MealType };
+  /** from: 이 시각(분)보다 일찍 시작하지 않는다 */
+  | { kind: 'place'; key: string; place: Place; anchor: boolean; from?: number }
+  | { kind: 'gap'; key: string; meal: MealType; from?: number };
 
 export interface TimedType {
   arrive: number;
@@ -76,7 +77,7 @@ export function buildSchedule(items: ScheduleItemType[], { start, visits, travel
 
   items.forEach((item, i) => {
     if (item.kind === 'gap') {
-      const arrive = Math.max(clock, MEAL_FROM[item.meal] ?? 0);
+      const arrive = Math.max(clock, MEAL_FROM[item.meal] ?? 0, item.from ?? 0);
       clock = arrive + STAY_BY_MEAL[item.meal];
       times[item.key] = { arrive, leave: clock, fixed: false };
       return;
@@ -91,6 +92,7 @@ export function buildSchedule(items: ScheduleItemType[], { start, visits, travel
       clock += leg.minutes;
     }
     from = place;
+    clock = Math.max(clock, item.from ?? 0);
 
     if (anchor) {
       // 숙소·공항: 하루의 처음이면 출발 시각, 끝이면 도착 시각
