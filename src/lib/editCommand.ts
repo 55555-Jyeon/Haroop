@@ -32,7 +32,7 @@ export type EditRequestResultType =
   | { status: 'error' };
 
 export type EditOutcomeType =
-  | { status: 'ok'; ops: EditOpType[]; notes: string[]; missed: MissedPlace[] }
+  | { status: 'ok'; ops: EditOpType[]; notes: string[]; missed: (MissedPlace & { day: number })[] }
   | { status: 'unclear' }
   | Exclude<EditRequestResultType, { status: 'ok' }>;
 
@@ -162,7 +162,7 @@ export async function runEdit(
     }
   }
 
-  const missed: MissedPlace[] = [];
+  const missed: (MissedPlace & { day: number })[] = [];
   if (toAdd.length > 0) {
     const center: LatLng | undefined = airport ?? (folder.places.length ? centroidOf(folder.places) : undefined);
     if (!center) {
@@ -184,7 +184,7 @@ export async function runEdit(
         for (const place of found.places) {
           ops.push({ kind: 'add', place, day: e.day!, ...(isMeal(e.slot) && { meal: e.slot }) });
         }
-        missed.push(...found.missed);
+        missed.push(...found.missed.map((m) => ({ ...m, day: e.day! })));
       }
     }
   }

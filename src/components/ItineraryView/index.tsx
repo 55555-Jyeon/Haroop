@@ -39,6 +39,7 @@ import { leaveForArrival } from '../../lib/confirm';
 import { TimeInput } from '../TimeInput';
 import { afterTour, isCarLeg, tourEnd } from '../../lib/tour';
 import { TourCard } from './TourCard';
+import { UnlocatedList } from '../UnlocatedList';
 import { fitToDeparture } from '../../lib/fitFlight';
 import { buildSchedule, formatClock, parseClock, WALK_LIMIT_MIN, type ScheduleItemType } from '../../lib/schedule';
 import { legTime, plannedMode } from '../../lib/legs';
@@ -136,6 +137,8 @@ export function ItineraryView(props: ItineraryViewProps) {
   const setTravelTimes = usePlaceStore((s) => s.setTravelTimes);
   const movePlaceInPlan = usePlaceStore((s) => s.movePlaceInPlan);
   const setTour = usePlaceStore((s) => s.setTour);
+  const removeUnlocated = usePlaceStore((s) => s.removeUnlocated);
+  const unlocated = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.unlocated);
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
@@ -746,6 +749,11 @@ export function ItineraryView(props: ItineraryViewProps) {
                 city={city}
                 onChange={(value) => setTour(folderId, day.day, value)}
                 onAddPlace={() => setAdding({ day: day.day, inTour: true })}
+              />
+              <UnlocatedList
+                places={unlocated?.[day.day] ?? []}
+                city={city}
+                onRemove={dayEditing ? (name) => removeUnlocated(folderId, day.day, name) : undefined}
               />
 
               {loadingDay === day.day && emptyLegs.length > 0 && (

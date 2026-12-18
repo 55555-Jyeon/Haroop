@@ -7,10 +7,11 @@ import { capByCategory } from '../lib/variety';
 import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
 import { PLACES_KEY, placeStorage } from '../lib/storage';
+import { addUnlocated, removeUnlocated } from '../lib/unlocated';
 import { tripDayCount } from '../lib/trip';
 import { withLodgingAlias } from '../lib/lodging';
 import { isSamePlace } from '../lib/samePlace';
-import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TourType, TripInfo, TripPrefs, VisitType } from '../types';
+import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TourType, TripInfo, TripPrefs, VisitType, UnlocatedType } from '../types';
 
 export type { Folder, Place } from '../types';
 
@@ -81,6 +82,9 @@ interface PlaceStore {
   setLodgingAlias: (folderId: string, alias: string) => void;
   /** 그날의 일일 투어. null이면 뺀다 */
   setTour: (folderId: string, day: number, tour: TourType | null) => void;
+  /** 위치를 확인하지 못한 곳을 그날에 이름으로 남긴다 */
+  addUnlocated: (folderId: string, day: number, items: UnlocatedType[]) => void;
+  removeUnlocated: (folderId: string, day: number, name: string) => void;
   /** 확정한 일차를 통째로 바꾼다 */
   setConfirmed: (folderId: string, days: number[]) => void;
   setItinerary: (folderId: string, itinerary: Itinerary | null) => void;
@@ -402,6 +406,12 @@ export const usePlaceStore = create<PlaceStore>()(
           itinerary: folder.itinerary ?? (folder.trip ? blankItinerary(folder.trip) : null),
           confirmed,
         })) })),
+
+      addUnlocated: (folderId, day, items) =>
+        set((state) => ({ folders: editFolder(state, folderId, (folder) => addUnlocated(folder, day, items)) })),
+
+      removeUnlocated: (folderId, day, name) =>
+        set((state) => ({ folders: editFolder(state, folderId, (folder) => removeUnlocated(folder, day, name)) })),
 
       setTour: (folderId, day, tour) =>
         set((state) => ({

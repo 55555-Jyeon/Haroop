@@ -142,7 +142,16 @@ export interface TourType {
   meals: ('breakfast' | 'lunch' | 'dinner')[];
 }
 
+/** 이름만 알고 지도에서 위치를 확인하지 못한 곳 */
+export interface UnlocatedType {
+  name: string;
+  /** 지도에서 검색할 때 쓰는 현지 표기 */
+  localName?: string;
+}
+
 export interface Folder {
+  /** 일차(1부터)별로 위치 없이 이름만 적어 둔 곳 */
+  unlocated?: Record<number, UnlocatedType[]>;
   /** 일차(1부터)별 일일 투어 */
   tours?: Record<number, TourType>;
   /** 확정한 일차 */
