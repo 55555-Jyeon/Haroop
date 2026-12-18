@@ -137,6 +137,8 @@ interface ResolveOptions {
   center: LatLng;
   /** 이미 있거나 뺀 장소 id */
   skipIds?: Set<string>;
+  /** 기준 위치에서 이 거리(km)까지만 같은 곳으로 본다. 투어는 도시 밖 멀리 간다 */
+  maxKm?: number;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
   search?: (query: string, signal?: AbortSignal, near?: LatLng) => Promise<Place[]>;
@@ -145,7 +147,7 @@ interface ResolveOptions {
 /** 제안받은 이름을 지도에서 확인한다. 못 찾은 곳은 빼고 이름을 모은다 */
 export async function resolveSuggestions(
   suggestions: Suggestion[],
-  { city, center, skipIds, signal, onProgress, search = searchPlaces }: ResolveOptions,
+  { city, center, skipIds, maxKm = MAX_DISTANCE_KM, signal, onProgress, search = searchPlaces }: ResolveOptions,
 ): Promise<{ places: Place[]; spares: Place[]; missed: MissedPlace[] }> {
   const places: Place[] = [];
   const spares: Place[] = [];
@@ -154,7 +156,7 @@ export async function resolveSuggestions(
 
   const findNear = async (query: string) => {
     try {
-      return (await search(query, signal)).find((p) => haversineKm(center, p) <= MAX_DISTANCE_KM);
+      return (await search(query, signal)).find((p) => haversineKm(center, p) <= maxKm);
     } catch {
       return undefined;
     }

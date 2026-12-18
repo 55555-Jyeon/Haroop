@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Flag, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Flag, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { MEALS, SLOT_LABELS } from '../../lib/slots';
 import { tourProblem } from '../../lib/tour';
 import type { Place, TourType } from '../../types';
@@ -14,6 +14,7 @@ interface TourCardProps {
   city: string;
   onChange: (tour: TourType | null) => void;
   onAddPlace: () => void;
+  onAddCourse: () => void;
 }
 
 const EMPTY: TourType = { name: '', start: '', end: '', meals: [] };
@@ -30,7 +31,7 @@ const directionsTo = (meet: string, city: string, from?: Place | null) => {
 };
 
 /** 직접 입력하는 자유·투어 일정. 지도에 없는 것도 적어 넣는다 */
-export function TourCard({ tour, editing, lodging, city, onChange, onAddPlace }: TourCardProps) {
+export function TourCard({ tour, editing, lodging, city, onChange, onAddPlace, onAddCourse }: TourCardProps) {
   const [draft, setDraft] = useState<TourType | null>(null);
 
   if (draft && editing) {
@@ -150,9 +151,14 @@ export function TourCard({ tour, editing, lodging, city, onChange, onAddPlace }:
       {tour.meals.length > 0 && <p>식사 포함: {tour.meals.map((m) => SLOT_LABELS[m]).join('·')}</p>}
       {tour.note && <p className={styles.note}>{tour.note}</p>}
       {editing && (
-        <button type="button" className={styles.add} onClick={onAddPlace}>
-          <Plus size={14} /> 이 일정에 장소 추가
-        </button>
+        <>
+          <button type="button" className={styles.add} onClick={onAddPlace}>
+            <Plus size={14} /> 이 일정에 장소 추가
+          </button>
+          <button type="button" className={styles.add} onClick={onAddCourse}>
+            <ListPlus size={14} /> 코스 한 번에 담기
+          </button>
+        </>
       )}
     </div>
   );

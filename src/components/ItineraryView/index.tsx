@@ -59,6 +59,7 @@ import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
 import type { Itinerary, Place, RoutedModeType } from '../../types';
 import { alternativesFor } from '../../lib/variety';
 import { AddToDayDialog } from '../AddToDayDialog';
+import { CourseDialog } from '../CourseDialog';
 import { Alternatives } from '../Alternatives';
 import { PlaceActions } from '../PlaceActions';
 import { PlaceLinks } from '../PlaceLinks';
@@ -138,6 +139,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const movePlaceInPlan = usePlaceStore((s) => s.movePlaceInPlan);
   const setTour = usePlaceStore((s) => s.setTour);
   const removeUnlocated = usePlaceStore((s) => s.removeUnlocated);
+  const [course, setCourse] = useState<{ day: number; tour: string } | null>(null);
   const unlocated = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.unlocated);
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
@@ -749,6 +751,7 @@ export function ItineraryView(props: ItineraryViewProps) {
                 city={city}
                 onChange={(value) => setTour(folderId, day.day, value)}
                 onAddPlace={() => setAdding({ day: day.day, inTour: true })}
+                onAddCourse={() => tour && setCourse({ day: day.day, tour: tour.name })}
               />
               <UnlocatedList
                 places={unlocated?.[day.day] ?? []}
@@ -1102,6 +1105,9 @@ export function ItineraryView(props: ItineraryViewProps) {
           </>
         )}
       </p>
+      {course && editing && (
+        <CourseDialog folderId={folderId} day={course.day} tour={course.tour} onClose={() => setCourse(null)} />
+      )}
       {adding && editing && (
         <AddToDayDialog
           folderId={folderId}
