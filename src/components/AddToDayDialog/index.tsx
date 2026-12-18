@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { LocateFixed, Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { mealAnchor } from '../../lib/meals';
+import { findMapLink, readMapLink } from '../../lib/googleLink';
 import { searchPlaces } from '../../lib/placeSearch';
 import {
   getCurrentPosition,
@@ -17,7 +18,7 @@ import {
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { dayName } from '../../lib/dayLabel';
 import { usePlaceStore } from '../../store/usePlaceStore';
-import type { Place } from '../../types';
+import type { Place, UnlocatedType } from '../../types';
 import { PlaceLinks } from '../PlaceLinks';
 import styles from './style.module.scss';
 
@@ -30,6 +31,8 @@ interface AddToDayDialogProps {
   swapId?: string;
   /** 직접 입력한 자유·투어 일정 안에 넣는다 */
   inTour?: boolean;
+  /** 위치 미확인으로 남긴 곳의 위치를 채우는 중. 넣으면 그 항목은 지운다 */
+  resolving?: UnlocatedType;
   onClose: () => void;
 }
 
@@ -55,12 +58,13 @@ const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
 };
 
 /** 그날 일정에 넣을 장소나 식당 고르기: 담아 둔 곳 또는 새로 검색 */
-export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTour, onClose }: AddToDayDialogProps) {
+export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTour, resolving, onClose }: AddToDayDialogProps) {
   const folder = usePlaceStore((s) => s.folders.find((f) => f.id === folderId));
   const addPlaceToDay = usePlaceStore((s) => s.addPlaceToDay);
   const swapPlace = usePlaceStore((s) => s.swapPlace);
   const [meal, setMeal] = useState(initialMeal);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(resolving?.localName ?? resolving?.name ?? '');
+  const [linkNote, setLinkNote] = useState<{ text: string; name?: string } | null>(null);
   const [results, setResults] = useState<Place[]>([]);
   const [status, setStatus] = useState<SearchStatusType>('idle');
   const [nearbyStatus, setNearbyStatus] = useState<NearbyStatusType>('idle');
@@ -86,8 +90,34 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
     const controller = new AbortController();
     abortRef.current = controller;
     setStatus('loading');
+    setLinkNote(null);
     try {
-      setResults(await searchPlaces([query.trim(), folder.country].filter(Boolean).join(' '), controller.signal));
+      let term = query.trim();
+      if (findMapLink(term)) {
+        const link = await readMapLink(term, controller.signal);
+        const name = resolving?.name ?? link?.name;
+        if (link?.lat !== undefined && link.lng !== undefined) {
+          setResults([
+            {
+              id: `gmap-${link.lat},${link.lng}`,
+              name: name ?? '지도에서 고른 곳',
+              ...(link.name && link.name !== name && { localName: link.name }),
+              category: meal ? '음식점' : '관광지',
+              lat: link.lat,
+              lng: link.lng,
+            },
+          ]);
+          return setStatus('done');
+        }
+        if (!link?.name) {
+          setResults([]);
+          setLinkNote({ text: '이 링크에서는 위치를 읽지 못했어요. 지도에서 장소를 연 뒤 주소창의 긴 주소를 붙여 넣어 주세요.' });
+          return setStatus('idle');
+        }
+        term = link.name;
+        setLinkNote({ text: `링크에 위치가 없어 '${term}' 이름으로 찾았어요.`, name: term });
+      }
+      setResults(await searchPlaces([term, folder.country].filter(Boolean).join(' '), controller.signal));
       setStatus('done');
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -99,6 +129,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
   const add = (place: Place) => {
     if (swapId) swapPlace(folderId, swapId, place, day);
     else addPlaceToDay(folderId, place, day, meal, undefined, inTour);
+    if (resolving) usePlaceStore.getState().removeUnlocated(folderId, day, resolving.name);
     onClose();
   };
 
@@ -249,15 +280,31 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
           <form className={styles.form} onSubmit={handleSearch}>
             <input
               value={query}
-              maxLength={80}
+              maxLength={2000}
               aria-label="검색어"
-              placeholder={meal ? '식당 이름으로 검색' : '장소 이름으로 검색'}
+              placeholder={meal ? '식당 이름이나 구글 지도 링크' : '장소 이름이나 구글 지도 링크'}
               onChange={(e) => setQuery(e.target.value)}
             />
             <button type="submit" disabled={!query.trim() || status === 'loading'}>
               <Search size={15} /> {status === 'loading' ? '검색 중' : '검색'}
             </button>
           </form>
+          {linkNote && (
+            <p className={styles.message}>
+              {linkNote.text}{' '}
+              {linkNote.name && !resolving && results.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    usePlaceStore.getState().addUnlocated(folderId, day, [{ name: linkNote.name! }]);
+                    onClose();
+                  }}
+                >
+                  이름만 남기기
+                </button>
+              )}
+            </p>
+          )}
           {status === 'error' && <p className={styles.message}>검색에 실패했어요. 잠시 후 다시 시도해 주세요.</p>}
           {status === 'done' && results.length === 0 && (
             <p className={styles.message}>검색 결과가 없어요. 영문·현지어 이름으로도 검색해 보세요.</p>

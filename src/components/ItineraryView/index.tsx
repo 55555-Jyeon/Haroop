@@ -56,7 +56,7 @@ import {
   type TravelTimesResultType,
 } from '../../lib/travelTimesApi';
 import { useCanEdit, usePlaceStore } from '../../store/usePlaceStore';
-import type { Itinerary, Place, RoutedModeType } from '../../types';
+import type { Itinerary, Place, RoutedModeType, UnlocatedType } from '../../types';
 import { alternativesFor } from '../../lib/variety';
 import { AddToDayDialog } from '../AddToDayDialog';
 import { CourseDialog } from '../CourseDialog';
@@ -144,7 +144,7 @@ export function ItineraryView(props: ItineraryViewProps) {
   const canEdit = useCanEdit(folderId);
   // 함께 짜는 여행은 위의 [수정](수정 권한)이 수정 모드다
   const isShared = usePlaceStore((s) => s.sharedIds.includes(folderId));
-  const [adding, setAdding] = useState<{ day: number; meal?: MealType; swapId?: string; inTour?: boolean } | null>(null);
+  const [adding, setAdding] = useState<{ day: number; meal?: MealType; swapId?: string; inTour?: boolean; resolving?: UnlocatedType } | null>(null);
   const trip = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.trip);
   const prefs = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.prefs);
   const visits = usePlaceStore((s) => s.folders.find((f) => f.id === folderId)?.visits);
@@ -757,6 +757,9 @@ export function ItineraryView(props: ItineraryViewProps) {
                 places={unlocated?.[day.day] ?? []}
                 city={city}
                 onRemove={dayEditing ? (name) => removeUnlocated(folderId, day.day, name) : undefined}
+                onLocate={
+                  dayEditing ? (resolving) => setAdding({ day: day.day, inTour: Boolean(tour), resolving }) : undefined
+                }
               />
 
               {loadingDay === day.day && emptyLegs.length > 0 && (
@@ -1115,6 +1118,7 @@ export function ItineraryView(props: ItineraryViewProps) {
           meal={adding.meal}
           swapId={adding.swapId}
           inTour={adding.inTour}
+          resolving={adding.resolving}
           onClose={() => setAdding(null)} />
       )}
     </div>
