@@ -16,6 +16,9 @@ const MAX_DISTANCE_KM = 100;
 export interface Suggestion {
   name: string;
   localName: string;
+  /** 지점명을 뺀 상호의 한국어·현지 표기. 지점명까지로는 지도에서 못 찾을 때 쓴다 */
+  brand?: string;
+  brandLocal?: string;
   category: string;
   reason: string;
   slot?: SlotType;
@@ -136,7 +139,7 @@ interface ResolveOptions {
   skipIds?: Set<string>;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
-  search?: (query: string, signal?: AbortSignal) => Promise<Place[]>;
+  search?: (query: string, signal?: AbortSignal, near?: LatLng) => Promise<Place[]>;
 }
 
 /** 제안받은 이름을 지도에서 확인한다. 못 찾은 곳은 빼고 이름을 모은다 */
@@ -157,17 +160,37 @@ export async function resolveSuggestions(
     }
   };
 
+  // 상호만으로 찾을 때는 공항이 아니라 시내를 기준으로 삼는다. 처음 필요할 때 한 번 찾는다
+  let downtown: LatLng | undefined;
+  /** 시내 둘레에서 상호로 찾아 가장 가까운 지점 */
+  const findBranch = async (brand: string) => {
+    downtown ??= (await findNear(city)) ?? center;
+    const from = downtown;
+    try {
+      const branches = await search(brand, signal, from);
+      return branches.sort((a, b) => haversineKm(from, a) - haversineKm(from, b))[0];
+    } catch {
+      return undefined;
+    }
+  };
+
   for (const [i, s] of suggestions.entries()) {
     if (signal?.aborted) break;
     let match = await findNear(s.localName);
     if (!match && !signal?.aborted) match = await findNear(`${s.name} ${city}`);
-    if (!match) missed.push({ name: s.name, localName: s.localName });
+    // 어느 지점이 잡힐지 모르므로, 상호로 찾은 곳에는 AI가 붙인 지점명을 쓰지 않는다
+    let { name, localName } = s;
+    if (!match && s.brandLocal && !signal?.aborted) {
+      match = await findBranch(s.brandLocal);
+      if (match) [name, localName] = [s.brand ?? match.name, s.brandLocal];
+    }
+    if (!match) missed.push({ name: s.name, localName: s.brandLocal ?? s.localName });
     else if (!used.has(match.id)) {
       used.add(match.id);
       (s.spare ? spares : places).push({
         id: match.id,
-        name: s.name,
-        ...(s.localName !== s.name ? { localName: s.localName } : {}),
+        name,
+        ...(localName !== name ? { localName } : {}),
         category: s.category,
         lat: match.lat,
         lng: match.lng,

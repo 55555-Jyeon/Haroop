@@ -1,5 +1,5 @@
 import { findAirport } from './airports';
-import { resolveSuggestions, type Suggestion } from './draft';
+import { resolveSuggestions, type MissedPlace, type Suggestion } from './draft';
 import { centroidOf, type LatLng } from './geo';
 import { isMeal, parseSlot, type MealType, type SlotType } from './slots';
 import type { Folder, Place } from '../types';
@@ -9,6 +9,8 @@ export interface EditAction {
   type: 'add' | 'remove' | 'move';
   name: string;
   localName?: string;
+  brand?: string;
+  brandLocal?: string;
   category?: string;
   /** 넣거나 옮길 일차 */
   day?: number;
@@ -30,7 +32,7 @@ export type EditRequestResultType =
   | { status: 'error' };
 
 export type EditOutcomeType =
-  | { status: 'ok'; ops: EditOpType[]; notes: string[] }
+  | { status: 'ok'; ops: EditOpType[]; notes: string[]; missed: MissedPlace[] }
   | { status: 'unclear' }
   | Exclude<EditRequestResultType, { status: 'ok' }>;
 
@@ -58,6 +60,8 @@ export function parseEdits(raw: unknown): EditAction[] {
       type,
       name,
       ...(clean(item.localName, 80) && { localName: clean(item.localName, 80) }),
+      ...(clean(item.brand, 40) && { brand: clean(item.brand, 40) }),
+      ...(clean(item.brandLocal, 40) && { brandLocal: clean(item.brandLocal, 40) }),
       ...(clean(item.category, 20) && { category: clean(item.category, 20) }),
       ...(Number.isInteger(day) && day > 0 && { day }),
       ...(slot && { slot }),
@@ -158,26 +162,31 @@ export async function runEdit(
     }
   }
 
+  const missed: MissedPlace[] = [];
   if (toAdd.length > 0) {
-    const suggestions: Suggestion[] = toAdd.map((e) => ({
-      name: e.name,
-      localName: e.localName ?? e.name,
-      category: e.category ?? '기타',
-      reason: e.reason ?? '',
-      ...(e.slot && { slot: e.slot }),
-      spare: false,
-    }));
     const center: LatLng | undefined = airport ?? (folder.places.length ? centroidOf(folder.places) : undefined);
     if (!center) {
       notes.push('지도에서 찾을 기준 위치가 없어 장소를 추가하지 못했어요.');
     } else {
-      const { places, missed } = await resolve(suggestions, { city, center, signal });
-      for (const found of places) {
-        const edit = toAdd.find((e) => e.name === found.name);
-        if (edit?.day) ops.push({ kind: 'add', place: found, day: edit.day, ...(isMeal(edit.slot) && { meal: edit.slot }) });
+      // 지도에 등록된 이름이 AI가 준 이름과 다를 수 있어, 어느 동작의 결과인지 알 수 있게 하나씩 찾는다
+      for (const e of toAdd) {
+        const suggestion: Suggestion = {
+          name: e.name,
+          localName: e.localName ?? e.name,
+          ...(e.brand && { brand: e.brand }),
+          ...(e.brandLocal && { brandLocal: e.brandLocal }),
+          category: e.category ?? '기타',
+          reason: e.reason ?? '',
+          ...(e.slot && { slot: e.slot }),
+          spare: false,
+        };
+        const found = await resolve([suggestion], { city, center, signal });
+        for (const place of found.places) {
+          ops.push({ kind: 'add', place, day: e.day!, ...(isMeal(e.slot) && { meal: e.slot }) });
+        }
+        missed.push(...found.missed);
       }
-      for (const miss of missed) notes.push(`${miss.name}: 지도에서 찾지 못했어요.`);
     }
   }
-  return { status: 'ok', ops, notes };
+  return { status: 'ok', ops, notes, missed };
 }

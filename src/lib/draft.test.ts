@@ -151,3 +151,33 @@ describe('requestDraft', () => {
     expect(await requestDraft(body)).toEqual({ status: 'error' });
   });
 });
+
+describe('resolveSuggestions의 상호 검색', () => {
+  const center = { lat: 42.7752, lng: 141.6923 };
+  const at = (id: string, name: string, lat: number, lng: number) => ({ id, name, category: '쇼핑', lat, lng });
+  const montbell = {
+    name: '몽벨 삿포로 팩토리점',
+    localName: 'mont-bell Sapporo Factory',
+    brand: '몽벨',
+    brandLocal: 'モンベル',
+    category: '쇼핑',
+    reason: '',
+    spare: false,
+  };
+
+  it('지점명까지로 못 찾으면 시내에서 가장 가까운 지점을 상호로 넣는다', async () => {
+    const search = async (query: string) => {
+      if (query === '삿포로') return [at('city', '삿포로', 43.06, 141.35)];
+      if (query === 'モンベル') return [at('far', 'モンベル', 42.98, 141.56), at('near', 'モンベル', 43.065, 141.36)];
+      return [];
+    };
+    const { places, missed } = await resolveSuggestions([montbell], { city: '삿포로', center, search });
+    expect(places).toMatchObject([{ id: 'near', name: '몽벨', localName: 'モンベル' }]);
+    expect(missed).toEqual([]);
+  });
+
+  it('상호로도 없으면 상호를 검색어로 남긴다', async () => {
+    const { missed } = await resolveSuggestions([montbell], { city: '삿포로', center, search: async () => [] });
+    expect(missed).toEqual([{ name: '몽벨 삿포로 팩토리점', localName: 'モンベル' }]);
+  });
+});

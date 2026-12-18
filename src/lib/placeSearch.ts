@@ -99,8 +99,16 @@ export function toPlace(result: NominatimResult): Place | null {
 
 let lastRequestAt = 0;
 
+/** near 주변만 찾을 때의 범위(도). 도시 하나쯤의 크기다 */
+const NEAR_LAT = 0.2;
+const NEAR_LNG = 0.25;
+
 /** 장소 검색. 정책상 자동완성용이 아니라 사용자가 검색을 눌렀을 때만 호출한다 */
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {
+export async function searchPlaces(
+  query: string,
+  signal?: AbortSignal,
+  near?: { lat: number; lng: number },
+): Promise<Place[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
@@ -115,6 +123,10 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
     limit: '6',
     namedetails: '1',
     'accept-language': 'ko',
+    ...(near && {
+      viewbox: [near.lng - NEAR_LNG, near.lat + NEAR_LAT, near.lng + NEAR_LNG, near.lat - NEAR_LAT].join(','),
+      bounded: '1',
+    }),
   }).toString();
 
   const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });

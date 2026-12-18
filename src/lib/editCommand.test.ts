@@ -131,7 +131,7 @@ describe('runEdit', () => {
     const none = async () => ({ places: [], spares: [], missed: [{ name: '없는곳', localName: '없는곳' }] });
     const out = await runEdit(folder, '1일차에 없는곳', { request, resolve: none });
     expect(out.status === 'ok' && out.ops).toEqual([]);
-    expect(out.status === 'ok' && out.notes.join()).toContain('없는곳');
+    expect(out.status === 'ok' && out.missed).toEqual([{ name: '없는곳', localName: '없는곳' }]);
   });
 
   it('AI가 아무 동작도 못 뽑으면 알아듣지 못했다고 한다', async () => {

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Send } from 'lucide-react';
+import type { MissedPlace } from '../../lib/draft';
 import { runEdit } from '../../lib/editCommand';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder } from '../../types';
+import { MissedPlaces } from '../MissedPlaces';
 import styles from './style.module.scss';
 
 const MAX_LENGTH = 200;
@@ -18,7 +20,7 @@ const ERRORS = {
 export function EditCommand({ folder }: { folder: Folder }) {
   const [text, setText] = useState('');
   const [working, setWorking] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; lines: string[] } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; lines: string[]; missed?: MissedPlace[] } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -59,7 +61,9 @@ export function EditCommand({ folder }: { folder: Folder }) {
         else movePlaceInPlan(folder.id, op.placeId, op.day, Infinity);
       }
       const done = outcome.ops.length > 0 ? [`${outcome.ops.length}건을 적용했어요.`] : [];
-      setResult({ ok: outcome.ops.length > 0, lines: [...done, ...outcome.notes] });
+      const { missed } = outcome;
+      const guide = missed.length > 0 ? ['지도에서 못 찾은 곳이 있어요. 누르면 구글 지도에서 검색해요.'] : [];
+      setResult({ ok: outcome.ops.length > 0, lines: [...done, ...outcome.notes, ...guide], missed });
       if (outcome.ops.length > 0) setText('');
     } catch {
       // 닫히거나 다시 요청해서 중단된 경우
@@ -100,6 +104,7 @@ export function EditCommand({ folder }: { folder: Folder }) {
               {line}
             </p>
           ))}
+          {result.missed && result.missed.length > 0 && <MissedPlaces folder={folder} places={result.missed} />}
         </div>
       )}
     </div>
