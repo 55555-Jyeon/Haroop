@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { HolderType, ProfileType, ShareCloudType, UserType } from '../lib/cloud';
 import { activeLock, fromShared, LOCK_TTL_MS, MAX_MEMBERS, type LockType, type SharedDocType } from '../lib/share';
 import { serialize, type SnapshotType } from '../lib/sync';
+import { hasGooglePlaces } from '../lib/googlePlaces';
 import type { Folder } from '../types';
 import { usePlaceStore } from './usePlaceStore';
 
@@ -348,8 +349,11 @@ export const useShareStore = create<ShareStore>()((set, get) => {
         set({ editingId: id, saving: 'saved' });
         applyFolders(usePlaceStore.getState().sharedIds, folder ? [folder] : [], id);
         const latest = findFolder(id);
-        lastSent = latest ? serialize(latest) : '';
+        // 계정에 지울 식당 정보가 남아 있으면 아직 안 보낸 것으로 두고 바로 저장한다
+        const stale = hasGooglePlaces(data);
+        lastSent = stale ? data : latest ? serialize(latest) : '';
         startEditing(id);
+        if (stale) send(id);
       } catch {
         const other = activeLock(get().trips[id]?.lock ?? null, SESSION, Date.now());
         set({

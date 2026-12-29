@@ -6,7 +6,8 @@ import { addToDay, blankItinerary, movePlace, swapInDay } from '../lib/manualPla
 import { capByCategory } from '../lib/variety';
 import type { MealType } from '../lib/slots';
 import { planItinerary, reroute } from '../lib/reroute';
-import { PLACES_KEY, placeStorage } from '../lib/storage';
+import { BACKUP_KEY, PLACES_KEY, placeStorage } from '../lib/storage';
+import { cleanSavedState, dropGooglePlacesFrom } from '../lib/googlePlaces';
 import { addUnlocated, removeUnlocated } from '../lib/unlocated';
 import { tripDayCount } from '../lib/trip';
 import { withLodgingAlias } from '../lib/lodging';
@@ -483,6 +484,25 @@ export const usePlaceStore = create<PlaceStore>()(
     },
   ),
 );
+
+/** 브라우저·계정·공유 여행 어디서 들어오든 예전 Google 식당 정보를 지운다 */
+function purgeGooglePlaces({ folders }: { folders: Folder[] }) {
+  const next = dropGooglePlacesFrom(folders);
+  if (next !== folders) usePlaceStore.setState({ folders: next });
+}
+usePlaceStore.subscribe(purgeGooglePlaces);
+purgeGooglePlaces(usePlaceStore.getState());
+
+/** 게스트 여행을 옮길 때 남긴 사본에도 남기지 않는다 */
+function purgeBackup() {
+  try {
+    const next = cleanSavedState(localStorage.getItem(BACKUP_KEY) ?? '');
+    if (next !== null) localStorage.setItem(BACKUP_KEY, next);
+  } catch {
+    // 저장소를 쓸 수 없는 환경
+  }
+}
+purgeBackup();
 
 /** 이 여행을 지금 고칠 수 있는지 */
 export const useCanEdit = (folderId: string) => usePlaceStore((s) => !s.readOnlyIds.includes(folderId));
