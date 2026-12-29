@@ -20,10 +20,12 @@ npm run build
 |---|---|---|
 | `GEMINI_API_KEY` (`GEMINI_MODEL`) | AI 초안·순서 다듬기 (`api/draft.ts`, `api/recommend.ts`) | aistudio.google.com 무료 등급. 결제 수단을 연결하지 않으면 과금되지 않는다 |
 | `ORS_API_KEY` | 도보·차량 이동 시간 (`api/travel-times.ts`) | account.heigit.org 무료 플랜 |
+| `GOOGLE_PLACES_API_KEY` | 근처 식당 추천 (`api/restaurants.ts`) | Google Cloud 콘솔에서 Places API (New)를 켜고 발급. 결제 계정이 필요하고 무료 사용량을 넘으면 과금된다 |
 | `VITE_FIREBASE_*` 4개 | 로그인·저장·공유 | Firebase 콘솔 |
 
 - 대중교통 시간(`api/transit.ts`)은 [Transitous](https://transitous.org/api/)를 키 없이 쓴다.
   **오픈소스·비상업 프로젝트만** 쓸 수 있으므로 저장소 공개와 라이선스를 유지해야 한다.
+- 식당 추천은 IP당 1분 10번·하루 50번, 전체 하루 300번으로 제한한다. 함수 인스턴스 메모리에만 세므로, 확실한 상한은 Google Cloud 콘솔의 Places API 할당량으로 건다.
 - 키가 없으면 API가 501, 무료 한도를 넘으면 429를 돌려주고, 화면은 거리 기반으로 대신 보여 준다.
 
 ## 로그인·저장·공유 설정

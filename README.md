@@ -74,6 +74,7 @@
 |---|---|---|
 | AI 초안·순서 다듬기 | Google Gemini (무료 등급, 입력이 서비스 개선에 쓰일 수 있어요) | 도시, 여행 이름, 컨셉, 고른 취향, 장소·숙소 목록 |
 | 장소 검색 | OpenStreetMap Nominatim | 검색어 |
+| 근처 식당 추천 | Google Places | 찾을 기준 위치의 좌표(내 위치 또는 일정 속 장소), 끼니에 맞는 식당 종류 |
 | 이동 시간 | OpenRouteService, Transitous | 장소 좌표 |
 | 로그인·저장·공유 | Google Firebase | 계정 정보, 여행 내용 |
 
@@ -89,4 +90,5 @@
 
 지도·장소 © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors ·
 이동 시간 © [openrouteservice.org](https://openrouteservice.org) ·
-대중교통 [Transitous](https://transitous.org/sources/)
+대중교통 [Transitous](https://transitous.org/sources/) ·
+식당 정보 Google Places
