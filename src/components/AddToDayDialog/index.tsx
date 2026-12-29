@@ -4,8 +4,10 @@ import clsx from 'clsx';
 import { ExternalLink, Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { findMapLink, readMapLink } from '../../lib/googleLink';
+import { mapSearchUrl } from '../../lib/placeLinks';
 import { searchPlaces } from '../../lib/placeSearch';
 import { nearestBeforeMeal, restaurantSearchUrl } from '../../lib/restaurantSearch';
+import { sortByCity } from '../../lib/searchSort';
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { dayName } from '../../lib/dayLabel';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -89,7 +91,8 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
         term = link.name;
         setLinkNote({ text: `링크에 위치가 없어 '${term}' 이름으로 찾았어요.`, name: term });
       }
-      setResults(await searchPlaces([term, folder.country].filter(Boolean).join(' '), controller.signal));
+      const found = await searchPlaces([term, folder.country].filter(Boolean).join(' '), controller.signal);
+      setResults(sortByCity(found, folder));
       setStatus('done');
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -221,6 +224,15 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
               <p className={styles.message}>검색 결과가 없어요. 영문·현지어 이름으로도 검색해 보세요.</p>
             )}
             {results.length > 0 && <ul className={styles.list}>{results.map(row)}</ul>}
+            {/* 검색 데이터에 없거나 엉뚱한 곳이 나올 때: 구글 지도에서 찾아 링크를 붙여 넣는다 */}
+            {status === 'done' && !findMapLink(query) && query.trim() && (
+              <>
+                <a className={styles.nearby} href={mapSearchUrl(query.trim(), folder.country)} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink size={15} /> 원하는 곳이 없으면 구글 지도에서 찾기
+                </a>
+                <p className={styles.message}>그곳의 [공유]에서 링크를 복사해 위 칸에 붙여 넣으세요.</p>
+              </>
+            )}
 
             {saved.length > 0 && (
               <>

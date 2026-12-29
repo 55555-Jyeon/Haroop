@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BedDouble, Check, Plus, Search } from 'lucide-react';
 import { searchPlaces } from '../../lib/placeSearch';
+import { sortByCity } from '../../lib/searchSort';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { Folder, Place } from '../../types';
 import styles from './style.module.scss';
@@ -37,7 +38,7 @@ export function PlaceSearch({ folder, purpose = 'place' }: PlaceSearchProps) {
     abortRef.current = controller;
     setStatus('loading');
     try {
-      setResults(await searchPlaces(keyword, controller.signal));
+      setResults(sortByCity(await searchPlaces(keyword, controller.signal), folder));
       setStatus('done');
     } catch (error) {
       if (controller.signal.aborted) return;
