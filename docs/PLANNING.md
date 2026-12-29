@@ -134,7 +134,7 @@
 ### 먼저 처리할 것
 
 - **임시 로고 교체.** 지금 로고는 핀터레스트에서 찾은 다른 사람의 시안을 옮긴 것이다. `src/components/Logo`(그리기 경로 `DRAW_PATH` 포함)와 `public/favicon.svg`를 바꾼다.
-- **Google Places 사용량 관리.** Google Cloud 콘솔의 할당량·예산 알림을 확인하고, 서버의 호출 제한을 검토한다.
+- **Google Places 사용량 관리.** Google Cloud 콘솔의 일일 할당량과 예산 알림을 확인한다. 서버의 호출 제한은 함수 인스턴스 단위라 확실한 상한이 아니다.
 
 ### 문서 보완
 
