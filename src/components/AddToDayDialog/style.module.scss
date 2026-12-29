@@ -110,33 +110,12 @@
   color: $warning;
 }
 
-.sorts {
-  display: flex;
-  gap: 0.4rem;
-
-  button {
-    @include reset-button;
-    min-height: 36px;
-    padding: 0 0.8rem;
-    border: 1px solid $border;
-    border-radius: 999px;
-    font-size: 0.8rem;
-
-    &.active {
-      background: $primary;
-      border-color: $primary;
-      color: $on-primary;
-    }
-  }
-}
-
 .origin {
   min-height: 44px;
   width: 100%;
 }
 
 .nearby {
-  @include reset-button;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -146,6 +125,7 @@
   border-radius: $radius-sm;
   font-weight: 600;
   color: $primary;
+  text-decoration: none;
 }
 
 .message {

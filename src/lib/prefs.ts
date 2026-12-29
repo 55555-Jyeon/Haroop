@@ -2,7 +2,7 @@ import type { TripPrefs } from '../types';
 
 export const DEFAULT_PREFS: TripPrefs = { breakfast: false, pace: 'normal', perDay: 3, interests: [] };
 
-/** 못 먹는 음식 고르기 목록. api/restaurants.ts가 같은 이름으로 식당 종류를 거른다 */
+/** 못 먹는 음식 고르기 목록 */
 export const ALLERGENS = [
   '갑각류',
   '조개류',

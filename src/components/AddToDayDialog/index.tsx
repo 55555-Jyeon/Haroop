@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import clsx from 'clsx';
-import { LocateFixed, Plus, Search, X } from 'lucide-react';
+import { ExternalLink, Plus, Search, X } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
-import { mealAnchor } from '../../lib/meals';
 import { findMapLink, readMapLink } from '../../lib/googleLink';
 import { searchPlaces } from '../../lib/placeSearch';
-import {
-  getCurrentPosition,
-  requestNearbyRestaurants,
-  SORT_LABELS,
-  sortRestaurants,
-  toRestaurantPlace,
-  type NearbyRestaurantType,
-  type NearbySortType,
-} from '../../lib/restaurantApi';
+import { nearestBeforeMeal, restaurantSearchUrl } from '../../lib/restaurantSearch';
 import { MEALS, SLOT_LABELS, type MealType } from '../../lib/slots';
 import { dayName } from '../../lib/dayLabel';
 import { usePlaceStore } from '../../store/usePlaceStore';
@@ -37,25 +28,9 @@ interface AddToDayDialogProps {
 }
 
 type SearchStatusType = 'idle' | 'loading' | 'done' | 'error';
-type NearbyStatusType = 'idle' | 'locating' | 'loading' | 'done' | 'denied' | 'unavailable' | 'not-configured' | 'rate-limited' | 'error';
 
-/** 근처 식당을 찾는 기준 위치: 지금 내 위치 또는 일정 속 장소 id */
-const MY_LOCATION = 'gps';
-/** 그 끼니가 들어갈 자리의 앞뒤 장소 한가운데 */
-const AROUND_MEAL = 'around';
-
-/** 정렬한 뒤 보여 줄 식당 수 */
-const NEARBY_SHOWN = 8;
-
-const NEARBY_MESSAGES: Partial<Record<NearbyStatusType, string>> = {
-  locating: '내 위치를 확인하고 있어요.',
-  loading: '근처 식당을 찾고 있어요.',
-  denied: '위치 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요.',
-  unavailable: '내 위치를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.',
-  'not-configured': '근처 식당 추천은 아직 준비 중이에요. (서버에 구글 장소 키가 필요해요)',
-  'rate-limited': '요청이 많아요. 잠시 후 다시 시도해 주세요.',
-  error: '근처 식당을 불러오지 못했어요.',
-};
+/** 식당을 찾을 기준 위치: 일정 속 장소 id 또는 내 위치 */
+const MY_LOCATION = 'me';
 
 /** 그날 일정에 넣을 장소나 식당 고르기: 담아 둔 곳 또는 새로 검색 */
 export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTour, resolving, onClose }: AddToDayDialogProps) {
@@ -67,10 +42,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
   const [linkNote, setLinkNote] = useState<{ text: string; name?: string } | null>(null);
   const [results, setResults] = useState<Place[]>([]);
   const [status, setStatus] = useState<SearchStatusType>('idle');
-  const [nearbyStatus, setNearbyStatus] = useState<NearbyStatusType>('idle');
-  const [nearby, setNearby] = useState<NearbyRestaurantType[]>([]);
-  const [sort, setSort] = useState<NearbySortType>('balanced');
-  const [origin, setOrigin] = useState(AROUND_MEAL);
+  const [origin, setOrigin] = useState<string>();
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(function abortSearchOnUnmount() {
@@ -140,35 +112,9 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
     .map((id) => byId.get(id))
     .filter((p): p is Place => Boolean(p) && p?.id !== swapId);
   const anchors = [...dayStops, ...(folder.lodging ? [folder.lodging] : [])];
-  const dayPlan = folder.itinerary?.days.find((d) => d.day === day);
-  const around = meal ? mealAnchor(dayStops, meal, dayPlan?.start, dayPlan?.end) : null;
-  // 앞뒤 장소를 알 수 없으면 내 위치로 돌아간다
-  const source = origin === AROUND_MEAL && !around ? MY_LOCATION : origin;
+  // 고르기 전에는 끼니 자리 바로 앞 장소, 그날 장소가 없으면 숙소
+  const source = origin ?? (meal && nearestBeforeMeal(dayStops, meal)?.id) ?? folder.lodging?.id ?? MY_LOCATION;
   const anchor = anchors.find((p) => p.id === source);
-  const target = source === AROUND_MEAL ? around : anchor ?? null;
-
-  const findNearby = async () => {
-    if (!meal) return;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setNearby([]);
-    setNearbyStatus(target ? 'loading' : 'locating');
-    const position = target ? ({ status: 'ok', lat: target.lat, lng: target.lng } as const) : await getCurrentPosition();
-    if (controller.signal.aborted) return;
-    if (position.status !== 'ok') return setNearbyStatus(position.status);
-    setNearbyStatus('loading');
-    try {
-      const result = await requestNearbyRestaurants(position.lat, position.lng, meal, avoid, controller.signal);
-      if (result.status !== 'ok') return setNearbyStatus(result.status);
-      setNearby(result.restaurants);
-      setNearbyStatus('done');
-    } catch {
-      // 닫히거나 다른 요청으로 바뀌어 중단된 경우
-    }
-  };
-
-  const nearbyPlaces = meal ? sortRestaurants(nearby, sort).slice(0, NEARBY_SHOWN).map((r) => toRestaurantPlace(r, meal)) : [];
 
   const row = (place: Place) => (
     <li key={place.id} className={styles.row}>
@@ -206,11 +152,7 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
                 role="radio"
                 aria-checked={meal === kind}
                 className={clsx({ [styles.active]: meal === kind })}
-                onClick={() => {
-                  setMeal(kind);
-                  setNearbyStatus('idle');
-                  setNearby([]);
-                }}
+                onClick={() => setMeal(kind)}
               >
                 {kind ? SLOT_LABELS[kind] : '장소'}
               </button>
@@ -222,14 +164,9 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
               <select
                 className={styles.origin}
                 aria-label="식당을 찾을 기준 위치"
-                value={source}
-                onChange={(e) => {
-                  setOrigin(e.target.value);
-                  setNearbyStatus('idle');
-                  setNearby([]);
-                }}
+                value={anchor?.id ?? MY_LOCATION}
+                onChange={(e) => setOrigin(e.target.value)}
               >
-                {around && <option value={AROUND_MEAL}>{SLOT_LABELS[meal]} 자리 근처 (앞뒤 장소 중간)</option>}
                 <option value={MY_LOCATION}>내 위치 근처</option>
                 {anchors.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -237,42 +174,14 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className={styles.nearby}
-                disabled={nearbyStatus === 'locating' || nearbyStatus === 'loading'}
-                onClick={findNearby}
-              >
-                <LocateFixed size={15} /> {target ? '선택한 곳' : '내 위치'} 근처 {SLOT_LABELS[meal]} 식당 추천
-              </button>
-              {NEARBY_MESSAGES[nearbyStatus] && <p className={styles.message}>{NEARBY_MESSAGES[nearbyStatus]}</p>}
-              {nearbyStatus === 'done' && nearbyPlaces.length === 0 && (
-                <p className={styles.message}>근처에 조건에 맞는 식당이 없어요. 검색으로 찾아 보세요.</p>
-              )}
-              {nearbyPlaces.length > 0 && (
-                <>
-                  <div className={styles.sorts} role="radiogroup" aria-label="정렬">
-                    {(Object.keys(SORT_LABELS) as NearbySortType[]).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        role="radio"
-                        aria-checked={sort === mode}
-                        className={clsx({ [styles.active]: sort === mode })}
-                        onClick={() => setSort(mode)}
-                      >
-                        {SORT_LABELS[mode]}
-                      </button>
-                    ))}
-                  </div>
-                  <ul className={styles.list}>{nearbyPlaces.map(row)}</ul>
-                  <p className={styles.message}>별점·리뷰는 Google 지도 기준이에요(별점 4.0↑, 리뷰 50개↑).</p>
-                  {avoid.length > 0 && (
-                    <p className={styles.warning}>
-                      못 먹는 음식({avoid.join('·')})은 음식 종류로만 걸렀어요. 알레르기는 식당에 꼭 직접 확인하세요.
-                    </p>
-                  )}
-                </>
+              <a className={styles.nearby} href={restaurantSearchUrl(anchor, city, meal)} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={15} /> 구글 지도에서 {SLOT_LABELS[meal]} 식당 찾기
+              </a>
+              <p className={styles.message}>마음에 드는 곳의 [공유]에서 링크를 복사해 아래에 붙여 넣으세요.</p>
+              {avoid.length > 0 && (
+                <p className={styles.warning}>
+                  못 먹는 음식({avoid.join('·')})은 구글 지도 검색에서 걸러지지 않아요. 식당에 꼭 직접 확인하세요.
+                </p>
               )}
             </>
           )}
