@@ -198,35 +198,38 @@ export function AddToDayDialog({ folderId, day, meal: initialMeal, swapId, inTou
               <Search size={15} /> {status === 'loading' ? '검색 중' : '검색'}
             </button>
           </form>
-          {linkNote && (
-            <p className={styles.message}>
-              {linkNote.text}{' '}
-              {linkNote.name && !resolving && results.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    usePlaceStore.getState().addUnlocated(folderId, day, [{ name: linkNote.name! }]);
-                    onClose();
-                  }}
-                >
-                  이름만 남기기
-                </button>
-              )}
-            </p>
-          )}
-          {status === 'error' && <p className={styles.message}>검색에 실패했어요. 잠시 후 다시 시도해 주세요.</p>}
-          {status === 'done' && results.length === 0 && (
-            <p className={styles.message}>검색 결과가 없어요. 영문·현지어 이름으로도 검색해 보세요.</p>
-          )}
-          {results.length > 0 && <ul className={styles.list}>{results.map(row)}</ul>}
+          {/* 검색어 위는 고정하고 여기부터만 스크롤한다 */}
+          <div className={styles.body}>
+            {linkNote && (
+              <p className={styles.message}>
+                {linkNote.text}{' '}
+                {linkNote.name && !resolving && results.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      usePlaceStore.getState().addUnlocated(folderId, day, [{ name: linkNote.name! }]);
+                      onClose();
+                    }}
+                  >
+                    이름만 남기기
+                  </button>
+                )}
+              </p>
+            )}
+            {status === 'error' && <p className={styles.message}>검색에 실패했어요. 잠시 후 다시 시도해 주세요.</p>}
+            {status === 'done' && results.length === 0 && (
+              <p className={styles.message}>검색 결과가 없어요. 영문·현지어 이름으로도 검색해 보세요.</p>
+            )}
+            {results.length > 0 && <ul className={styles.list}>{results.map(row)}</ul>}
 
-          {saved.length > 0 && (
-            <>
-              <h3 className={styles.sub}>담아 둔 곳에서 고르기</h3>
-              <ul className={styles.list}>{saved.map(row)}</ul>
-            </>
-          )}
-          <p className={styles.message}>검색 데이터 © OpenStreetMap contributors</p>
+            {saved.length > 0 && (
+              <>
+                <h3 className={styles.sub}>담아 둔 곳에서 고르기</h3>
+                <ul className={styles.list}>{saved.map(row)}</ul>
+              </>
+            )}
+            <p className={styles.message}>검색 데이터 © OpenStreetMap contributors</p>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
