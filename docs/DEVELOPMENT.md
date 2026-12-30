@@ -12,6 +12,8 @@ npm run lint
 npm run build
 ```
 
+`main`에 push하거나 PR을 열면 GitHub Actions(`.github/workflows/ci.yml`)가 린트·테스트·빌드(타입 검사 포함)를 돌린다. 결과는 알려 주기만 하고, Vercel 배포는 이 결과를 기다리지 않는다.
+
 ## 배포 (Vercel)
 
 환경 변수를 넣거나 바꾼 뒤에는 재배포해야 적용된다. 키는 모두 선택이며, 없으면 해당 기능만 빠진다.
