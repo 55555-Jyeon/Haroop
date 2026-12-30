@@ -1,11 +1,9 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import clsx from 'clsx';
 import { AccountMenu, AccountMessage, WelcomeToast } from './components/Account';
 import { HomePage } from './components/HomePage';
-import { JoinPage } from './components/JoinPage';
-import { MyTripsPage } from './components/MyTripsPage';
-import { TripInfoPage } from './components/TripInfoPage';
-import { TripPage } from './components/TripPage';
+import { Loading } from './components/Loading';
+import { JoinPage, MyTripsPage, TripInfoPage, TripPage } from './pages';
 import { HOME_HASH, useRoute } from './lib/route';
 import { useAccountStore } from './store/useAccountStore';
 import { useDraftStore } from './store/useDraftStore';
@@ -67,19 +65,21 @@ export default function App() {
       <WelcomeToast />
 
       <main className={clsx(styles.page, { [styles.wide]: isPlan })}>
-        {route.name === 'trip' ? (
-          route.view === 'info' ? (
-            <TripInfoPage key={route.id} id={route.id} />
+        <Suspense fallback={<Loading label="화면을 불러오는 중" />}>
+          {route.name === 'trip' ? (
+            route.view === 'info' ? (
+              <TripInfoPage key={route.id} id={route.id} />
+            ) : (
+              <TripPage key={route.id} id={route.id} />
+            )
+          ) : route.name === 'join' ? (
+            <JoinPage key={route.id} id={route.id} />
+          ) : route.name === 'trips' && hasTripList ? (
+            <MyTripsPage />
           ) : (
-            <TripPage key={route.id} id={route.id} />
-          )
-        ) : route.name === 'join' ? (
-          <JoinPage key={route.id} id={route.id} />
-        ) : route.name === 'trips' && hasTripList ? (
-          <MyTripsPage />
-        ) : (
-          <HomePage />
-        )}
+            <HomePage />
+          )}
+        </Suspense>
       </main>
     </div>
   );
