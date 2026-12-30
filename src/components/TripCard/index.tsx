@@ -2,8 +2,10 @@ import clsx from 'clsx';
 import { ChevronRight } from 'lucide-react';
 import { findAirport } from '../../lib/airports';
 import { tripHash } from '../../lib/route';
+import { coverPhoto } from '../../lib/review';
 import { flightSummary } from '../../lib/summary';
 import { usePlaceStore } from '../../store/usePlaceStore';
+import { useShareStore } from '../../store/useShareStore';
 import type { Folder } from '../../types';
 import styles from './style.module.scss';
 
@@ -23,10 +25,12 @@ interface TripCardProps {
 export function TripCard({ folder, showFlight, onSelect, selected, disabled }: TripCardProps) {
   const { trip } = folder;
   const shared = usePlaceStore((s) => s.sharedIds.includes(folder.id));
+  const sharedReview = useShareStore((s) => s.reviews[folder.id]?.[s.me?.uid ?? '']);
+  const cover = coverPhoto(folder, shared ? sharedReview : folder.review);
   const destination = trip && findAirport(trip.destinationCode)?.city;
   const content = (
     <>
-      {folder.photo && <img className={styles.photo} src={folder.photo} alt="" />}
+      {cover && <img className={styles.photo} src={cover} alt="" />}
       <span className={styles.name}>
         {folder.name}
         {destination && destination !== folder.name && <small> · {destination}</small>}

@@ -1,5 +1,6 @@
 import type { LockType, SharedDocType } from './share';
 import type { SnapshotType } from './sync';
+import type { ReviewType } from '../types';
 
 export interface UserType {
   uid: string;
@@ -34,6 +35,14 @@ export interface ShareCloudType {
   write: (id: string, holder: HolderType, data: string | null) => Promise<void>;
   /** 남은 변경을 저장하면서 수정 권한을 놓는다 */
   release: (id: string, data: string | null) => Promise<void>;
+  /** 여행의 평가(uid별)가 바뀔 때마다 알려 준다 */
+  watchReviews: (
+    id: string,
+    listener: (reviews: Record<string, ReviewType>) => void,
+    onError: (error?: unknown) => void,
+  ) => () => void;
+  writeReview: (id: string, uid: string, review: ReviewType) => Promise<void>;
+  deleteReview: (id: string, uid: string) => Promise<void>;
 }
 
 /** 로그인과 계정 저장. 시험에서는 가짜로 바꿔 끼운다 */
@@ -97,6 +106,7 @@ export async function loadCloud(): Promise<CloudType> {
   const tripDoc = (uid: string, id: string) => store.doc(db, 'users', uid, 'trips', id);
 
   const sharedDoc = (id: string) => store.doc(db, 'shared', id);
+  const reviewsOf = (id: string) => store.collection(db, 'shared', id, 'reviews');
   const profileDoc = (uid: string) => store.doc(db, 'users', uid, 'profile', 'me');
   const lockOf = (holder: HolderType) => ({ ...holder, at: store.serverTimestamp() });
   const share: ShareCloudType = {
@@ -144,7 +154,33 @@ export async function loadCloud(): Promise<CloudType> {
         [`names.${uid}`]: name,
         [`photos.${uid}`]: photo || store.deleteField(),
       }),
-    remove: (id) => store.deleteDoc(sharedDoc(id)),
+    // 여행 문서를 먼저 지우면 평가를 지울 권한을 확인할 수 없어 평가부터 지운다
+    remove: async (id) => {
+      const reviews = await store.getDocs(reviewsOf(id)).catch((error: { code?: string }) => {
+        // 평가 규칙을 게시하기 전에는 평가도 없으므로 여행만 지운다
+        if (error.code === 'permission-denied') return null;
+        throw error;
+      });
+      await Promise.all(reviews?.docs.map((d) => store.deleteDoc(d.ref)) ?? []);
+      await store.deleteDoc(sharedDoc(id));
+    },
+    watchReviews: (id, listener, onError) =>
+      store.onSnapshot(
+        reviewsOf(id),
+        (snapshot) =>
+          listener(
+            Object.fromEntries(
+              snapshot.docs.map((d) => {
+                const v = d.data();
+                return [d.id, { rating: Number(v.rating), text: String(v.text), photo: String(v.photo) }];
+              }),
+            ),
+          ),
+        onError,
+      ),
+    writeReview: (id, uid, { rating, text, photo }) =>
+      store.setDoc(store.doc(reviewsOf(id), uid), { rating, text, photo }),
+    deleteReview: (id, uid) => store.deleteDoc(store.doc(reviewsOf(id), uid)),
     // 트랜잭션은 오프라인이면 실패하므로, 연결 없이 수정을 시작하지 않는다
     acquire: (id, holder) =>
       store.runTransaction(db, async (tx) => {

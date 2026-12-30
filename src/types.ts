@@ -149,7 +149,17 @@ export interface UnlocatedType {
   localName?: string;
 }
 
+/** 여행이 끝난 뒤 남기는 평가. 사진이 없으면 '' */
+export interface ReviewType {
+  /** 별점 1~5 */
+  rating: number;
+  text: string;
+  photo: string;
+}
+
 export interface Folder {
+  /** 혼자 간 여행의 내 평가. 함께 짠 여행은 평가 문서에 따로 둔다 */
+  review?: ReviewType;
   /** 일차(1부터)별로 위치 없이 이름만 적어 둔 곳 */
   unlocated?: Record<number, UnlocatedType[]>;
   /** 일차(1부터)별 일일 투어 */

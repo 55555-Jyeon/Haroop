@@ -3,7 +3,7 @@ import type { HolderType, ProfileType, ShareCloudType, UserType } from '../lib/c
 import { activeLock, fromShared, LOCK_TTL_MS, MAX_MEMBERS, type LockType, type SharedDocType } from '../lib/share';
 import { serialize, type SnapshotType } from '../lib/sync';
 import { hasGooglePlaces } from '../lib/googlePlaces';
-import type { Folder } from '../types';
+import type { Folder, ReviewType } from '../types';
 import { usePlaceStore } from './usePlaceStore';
 
 const SAVE_DELAY_MS = 800;
@@ -55,6 +55,13 @@ interface ShareStore {
   /** 지금 일정에 동의한다 */
   agree: (id: string, signature: string) => Promise<void>;
   dismissMessage: () => void;
+  /** 여행 id → uid → 평가 */
+  reviews: Record<string, Record<string, ReviewType>>;
+  /** 평가를 불러오지 못한 여행의 오류 안내 */
+  reviewErrors: Record<string, string>;
+  /** 함께 짜는 여행의 내 평가. 수정 권한이 없어도 된다 */
+  saveReview: (id: string, review: ReviewType) => Promise<boolean>;
+  removeReview: (id: string) => Promise<boolean>;
 }
 
 /** 이 탭을 구분하는 값 */
@@ -75,6 +82,12 @@ const profileSent = new Set<string>();
 let lastActive = 0;
 /** 수정 시작 요청. 그 사이 다른 화면으로 가면 버린다 */
 let wanted: string | null = null;
+
+/** 평가 구독을 끝내는 함수. 여행 id별 */
+const reviewStops = new Map<string, () => void>();
+
+/** 공유 여행에 올리는 형태. 평가는 각자의 문서에 둔다 */
+const sharedData = ({ review: _review, ...folder }: Folder) => serialize(folder);
 
 const findFolder = (id: string) => usePlaceStore.getState().folders.find((f) => f.id === id);
 
@@ -105,7 +118,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
   const pending = (id: string) => {
     const folder = findFolder(id);
     if (!folder) return null;
-    const json = serialize(folder);
+    const json = sharedData(folder);
     return json === lastSent ? null : json;
   };
 
@@ -165,6 +178,39 @@ export const useShareStore = create<ShareStore>()((set, get) => {
     };
   };
 
+  /** 참여 중인 여행의 평가만 구독한다. 실패한 구독은 다음 목록을 받을 때 다시 건다 */
+  const watchReviews = (ids: string[]) => {
+    for (const [id, stop] of reviewStops) {
+      if (ids.includes(id)) continue;
+      stop();
+      reviewStops.delete(id);
+      const { [id]: _gone, ...reviews } = get().reviews;
+      set({ reviews });
+    }
+    for (const id of ids) {
+      if (!cloud || reviewStops.has(id)) continue;
+      const stop = cloud.watchReviews(
+        id,
+        (incoming) => {
+          const { [id]: _old, ...reviewErrors } = get().reviewErrors;
+          set({ reviews: { ...get().reviews, [id]: incoming }, reviewErrors });
+        },
+        (error) => {
+          reviewStops.delete(id);
+          set({ reviewErrors: { ...get().reviewErrors, [id]: `평가를 불러오지 못했어요.${codeOf(error)}` } });
+        },
+      );
+      reviewStops.set(id, stop);
+    }
+  };
+
+  /** 나가기 전에 내 평가를 남기지 않는다 */
+  const dropReview = async (api: ShareCloudType, id: string) => {
+    const { me, reviews } = get();
+    if (!me || !reviews[id]?.[me.uid]) return;
+    await api.deleteReview(id, me.uid).catch(() => undefined);
+  };
+
   const onDocs = (docs: SharedDocType[]) => {
     const live = docs.filter((d) => !dropped.has(d.id));
     const ids = live.map((d) => d.id);
@@ -177,6 +223,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
     });
 
     syncProfile();
+    watchReviews(ids);
 
     // 내가 없애는 중인 여행은 요청이 끝날 때까지 화면에 둔다. 처리는 stopSharing·remove가 맡는다
     const held = usePlaceStore.getState().sharedIds.filter((id) => dropped.has(id));
@@ -250,6 +297,8 @@ export const useShareStore = create<ShareStore>()((set, get) => {
     starting: false,
     saving: 'saved',
     message: null,
+    reviews: {},
+    reviewErrors: {},
 
     connect: (next, user) => {
       get().disconnect();
@@ -265,6 +314,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       lock();
       stopWatch?.();
       stopWatch = null;
+      watchReviews([]);
       cloud = null;
       remote = {};
       wanted = null;
@@ -272,7 +322,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       myProfile = null;
       profileSent.clear();
       applyFolders([], [], null);
-      set({ me: null, loaded: false, failed: false, trips: {}, starting: false, message: null, invited: null });
+      set({ me: null, loaded: false, failed: false, trips: {}, starting: false, message: null, invited: null, reviews: {}, reviewErrors: {} });
     },
 
     invited: null,
@@ -299,14 +349,36 @@ export const useShareStore = create<ShareStore>()((set, get) => {
         set({ message: `지금은 공유할 수 없어요. 잠시 후 새로고침해 주세요.${failedCode}` });
         return null;
       }
-      const moved = { ...folder, id };
+      const { review, ...rest } = folder;
+      const moved = { ...rest, id };
+      const api = cloud;
       try {
-        await cloud.create(id, serialize(moved), me);
+        await api.create(id, sharedData(moved), me);
       } catch (error) {
         set({ message: `공유하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.${codeOf(error)}` });
         return null;
       }
-      remote[id] = serialize(moved);
+      if (review) {
+        try {
+          await api.writeReview(id, me.uid, review);
+        } catch (error) {
+          // 평가를 잃지 않게 공유를 없던 일로 한다
+          dropped.add(id);
+          await api.remove(id).catch(() => undefined);
+          // 그 사이 목록에 먼저 보였으면 화면에서도 뺀다
+          forget(id);
+          applyFolders(
+            usePlaceStore.getState().sharedIds.filter((v) => v !== id),
+            [],
+            get().editingId,
+          );
+          watchReviews(Object.keys(get().trips));
+          set({ message: `평가를 옮기지 못해 공유하지 않았어요.${codeOf(error)}` });
+          return null;
+        }
+        set({ reviews: { ...get().reviews, [id]: { [me.uid]: review } } });
+      }
+      remote[id] = sharedData(moved);
       set({ trips: { ...get().trips, [id]: { ownerUid: me.uid, members: [me.uid], names: { [me.uid]: me.name }, lock: null } } });
       usePlaceStore.setState((s) => ({
         sharedIds: [...new Set([...s.sharedIds, id])],
@@ -351,7 +423,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
         const latest = findFolder(id);
         // 계정에 지울 식당 정보가 남아 있으면 아직 안 보낸 것으로 두고 바로 저장한다
         const stale = hasGooglePlaces(data);
-        lastSent = stale ? data : latest ? serialize(latest) : '';
+        lastSent = stale ? data : latest ? sharedData(latest) : '';
         startEditing(id);
         if (stale) send(id);
       } catch {
@@ -394,6 +466,8 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       const { me, trips } = get();
       if (!cloud || !me || trips[id]?.ownerUid !== me.uid) return;
       await get().release();
+      // 지우면 구독도 비므로 내 평가를 먼저 챙긴다
+      const review = get().reviews[id]?.[me.uid];
       try {
         const api = cloud;
         await drop(id, () => api.remove(id));
@@ -406,7 +480,9 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       usePlaceStore.setState((s) => ({
         sharedIds: s.sharedIds.filter((v) => v !== id),
         readOnlyIds: s.readOnlyIds.filter((v) => v !== id),
+        folders: review ? s.folders.map((f) => (f.id === id ? { ...f, review } : f)) : s.folders,
       }));
+      watchReviews(Object.keys(get().trips));
     },
 
     remove: async (id) => {
@@ -415,7 +491,10 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       if (!cloud || !me || !trip) return false;
       await get().release();
       const api = cloud;
-      if (trip.ownerUid !== me.uid) await dropPhoto(api, id);
+      if (trip.ownerUid !== me.uid) {
+        await dropPhoto(api, id);
+        await dropReview(api, id);
+      }
       try {
         await drop(id, () => (trip.ownerUid === me.uid ? api.remove(id) : api.leave(id, me.uid)));
       } catch {
@@ -423,6 +502,7 @@ export const useShareStore = create<ShareStore>()((set, get) => {
         return false;
       }
       forget(id);
+      watchReviews(Object.keys(get().trips));
       applyFolders(
         usePlaceStore.getState().sharedIds.filter((v) => v !== id),
         [],
@@ -437,7 +517,10 @@ export const useShareStore = create<ShareStore>()((set, get) => {
       await get().release();
       const api = cloud;
       for (const [id, trip] of Object.entries(trips)) {
-        if (trip.ownerUid !== me.uid) await dropPhoto(api, id);
+        if (trip.ownerUid !== me.uid) {
+          await dropPhoto(api, id);
+          await dropReview(api, id);
+        }
         await drop(id, () => (trip.ownerUid === me.uid ? api.remove(id) : api.leave(id, me.uid)));
         forget(id);
         applyFolders(
@@ -467,5 +550,29 @@ export const useShareStore = create<ShareStore>()((set, get) => {
     },
 
     dismissMessage: () => set({ message: null }),
+
+    saveReview: async (id, review) => {
+      const { me } = get();
+      if (!cloud || !me) return false;
+      try {
+        await cloud.writeReview(id, me.uid, review);
+        return true;
+      } catch (error) {
+        set({ message: `평가를 저장하지 못했어요. 잠시 후 다시 눌러 주세요.${codeOf(error)}` });
+        return false;
+      }
+    },
+
+    removeReview: async (id) => {
+      const { me } = get();
+      if (!cloud || !me) return false;
+      try {
+        await cloud.deleteReview(id, me.uid);
+        return true;
+      } catch (error) {
+        set({ message: `평가를 지우지 못했어요. 잠시 후 다시 눌러 주세요.${codeOf(error)}` });
+        return false;
+      }
+    },
   };
 });

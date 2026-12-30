@@ -23,6 +23,9 @@ const doc = (patch: Partial<SharedDocType> = {}): SharedDocType => ({
 function fakeShare() {
   let listener: (docs: SharedDocType[]) => void = () => {};
   const cloud: ShareCloudType = {
+    watchReviews: () => () => {},
+    writeReview: vi.fn(async () => {}),
+    deleteReview: vi.fn(async () => {}),
     watch: (_uid, next) => {
       listener = next;
       return () => {};

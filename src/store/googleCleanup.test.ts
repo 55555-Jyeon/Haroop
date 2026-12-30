@@ -48,6 +48,9 @@ describe('예전에 저장한 Google 식당 정리', { timeout: 30_000 }, () => 
     const write = vi.fn(async () => {});
     const data = JSON.stringify(folder);
     const cloud = {
+      watchReviews: () => () => {},
+      writeReview: vi.fn(async () => {}),
+      deleteReview: vi.fn(async () => {}),
       watch: (_uid: string, next: typeof listener) => {
         listener = next;
         return () => {};

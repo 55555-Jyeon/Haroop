@@ -116,6 +116,25 @@ service cloud.firestore {
         && validData();
 
       allow delete: if isMember() && resource.data.ownerUid == me();
+
+      // 여행이 끝난 뒤의 평가. 참여자가 함께 읽고, 각자 자기 것만 쓴다 (src/lib/review.ts)
+      match /reviews/{uid} {
+        function trip() {
+          return get(/databases/$(database)/documents/shared/$(tripId)).data;
+        }
+
+        allow read: if signedIn() && me() in trip().members;
+
+        allow create, update: if signedIn() && me() == uid && me() in trip().members
+          && request.resource.data.keys().hasOnly(['rating', 'text', 'photo'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.text is string && request.resource.data.text.size() <= 100
+          && request.resource.data.photo is string && request.resource.data.photo.size() <= 140000;
+
+        // 만든 사람은 여행을 지우거나 공유를 그만할 때 모두의 평가를 지운다
+        allow delete: if signedIn() && (me() == uid || trip().ownerUid == me());
+      }
     }
   }
 }

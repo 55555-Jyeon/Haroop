@@ -12,7 +12,7 @@ import { addUnlocated, removeUnlocated } from '../lib/unlocated';
 import { tripDayCount } from '../lib/trip';
 import { withLodgingAlias } from '../lib/lodging';
 import { isSamePlace } from '../lib/samePlace';
-import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TourType, TripInfo, TripPrefs, VisitType, UnlocatedType } from '../types';
+import type { DayRoutePathType, DayTravelType, Folder, Itinerary, Place, RoutedModeType, TourType, TripInfo, TripPrefs, VisitType, UnlocatedType, ReviewType } from '../types';
 
 export type { Folder, Place } from '../types';
 
@@ -48,8 +48,8 @@ interface PlaceStore {
   removePlaceFromFolder: (folderId: string, placeId: string) => void;
   /** 지금 날에 고정하거나 푼다 */
   toggleFixedDay: (folderId: string, placeId: string) => void;
-  /** 대표 사진. null이면 뺀다 */
-  setPhoto: (folderId: string, photo: string | null) => void;
+  /** 혼자 간 여행의 평가. null이면 지운다 */
+  setReview: (folderId: string, review: ReviewType | null) => void;
   /** [꼭 가기] 켜고 끄기 */
   togglePinned: (folderId: string, placeId: string) => void;
   /** 뺀 곳을 꼭 가는 곳으로 되살린다 */
@@ -392,11 +392,11 @@ export const usePlaceStore = create<PlaceStore>()(
           })),
         })),
 
-      setPhoto: (folderId, photo) =>
+      setReview: (folderId, review) =>
         set((state) => ({
           folders: editFolder(state, folderId, (folder) => {
-            const { photo: _old, ...rest } = folder;
-            return photo ? { ...rest, photo } : rest;
+            const { review: _old, ...rest } = folder;
+            return review ? { ...rest, review } : rest;
           }),
         })),
 
