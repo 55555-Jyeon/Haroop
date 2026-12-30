@@ -56,3 +56,15 @@
   max-width: none;
   padding: 0;
 }
+
+// 금방 뜨는 화면에는 로딩 표시를 보이지 않는다. 1초 넘게 걸릴 때만 나타난다
+.pending {
+  visibility: hidden;
+  animation: reveal 0s 1s forwards;
+}
+
+@keyframes reveal {
+  to {
+    visibility: visible;
+  }
+}

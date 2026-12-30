@@ -7,3 +7,17 @@ export const loadPage = <P>(load: () => Promise<P>, failed: P) =>
     (page) => ({ default: page }),
     () => ({ default: failed }),
   );
+
+/** 미리 받아 둘 수 있는 화면. 받은 뒤에는 `ready()`로 바로 꺼낸다 */
+export function preloadable<P>(load: () => Promise<P>, failed: P) {
+  let page: P | undefined;
+  let pending: Promise<{ default: P }> | undefined;
+  return {
+    load: () =>
+      (pending ??= loadPage(load, failed).then((loaded) => {
+        page = loaded.default;
+        return loaded;
+      })),
+    ready: () => page,
+  };
+}

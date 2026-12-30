@@ -65,7 +65,13 @@ export default function App() {
       <WelcomeToast />
 
       <main className={clsx(styles.page, { [styles.wide]: isPlan })}>
-        <Suspense fallback={<Loading label="화면을 불러오는 중" />}>
+        <Suspense
+          fallback={
+            <div className={styles.pending}>
+              <Loading label="화면을 불러오는 중" />
+            </div>
+          }
+        >
           {route.name === 'trip' ? (
             route.view === 'info' ? (
               <TripInfoPage key={route.id} id={route.id} />
