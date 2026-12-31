@@ -1,9 +1,8 @@
 import { Suspense, useEffect } from 'react';
 import clsx from 'clsx';
 import { AccountMenu, AccountMessage, WelcomeToast } from './components/Account';
-import { HomePage } from './components/HomePage';
+import { CurrentPage } from './components/CurrentPage';
 import { Loading } from './components/Loading';
-import { JoinPage, MyTripsPage, TripInfoPage, TripPage } from './pages';
 import { HOME_HASH, useRoute } from './lib/route';
 import { useAccountStore } from './store/useAccountStore';
 import { useDraftStore } from './store/useDraftStore';
@@ -16,7 +15,6 @@ import { Splash } from './components/Splash';
 export default function App() {
   const route = useRoute();
   const tripId = route.name === 'trip' ? route.id : null;
-  // 내 여행 목록은 저장되는 계정이 있을 때만 있다
   const hasTripList = useAccountStore((s) => s.status === 'signed-in' || s.status === 'loading');
   const cancelExcept = useDraftStore((s) => s.cancelExcept);
 
@@ -72,19 +70,7 @@ export default function App() {
             </div>
           }
         >
-          {route.name === 'trip' ? (
-            route.view === 'info' ? (
-              <TripInfoPage key={route.id} id={route.id} />
-            ) : (
-              <TripPage key={route.id} id={route.id} />
-            )
-          ) : route.name === 'join' ? (
-            <JoinPage key={route.id} id={route.id} />
-          ) : route.name === 'trips' && hasTripList ? (
-            <MyTripsPage />
-          ) : (
-            <HomePage />
-          )}
+          <CurrentPage route={route} hasTripList={hasTripList} />
         </Suspense>
       </main>
     </div>
