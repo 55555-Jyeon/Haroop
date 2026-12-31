@@ -10,6 +10,13 @@
   padding-left: 0.75rem;
   border-left: 2px solid $border;
 
+  // 창 안에서는 딸린 표시가 필요 없다
+  &.flat {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
   p {
     margin: 0;
     overflow-wrap: anywhere;

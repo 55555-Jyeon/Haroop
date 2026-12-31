@@ -4,6 +4,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { ListChecks, Luggage, Plus, Trash2 } from 'lucide-react';
 import { Illust } from '../Illust';
+import { MemoryGrid } from '../MemoryGrid';
 import { PendingReviews } from '../PendingReviews';
 import { HOME_HASH } from '../../lib/route';
 import { removalPlan, selectItem, type RemovalKindType } from '../../lib/selection';
@@ -12,7 +13,6 @@ import { splitTrips, toDateString } from '../../lib/trip';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import { useShareStore } from '../../store/useShareStore';
 import { TripCard } from '../TripCard';
-import { TripReview } from '../TripReview';
 import styles from './style.module.scss';
 
 type TabType = TripStageType;
@@ -125,8 +125,6 @@ export function MyTripsPage() {
         </div>
       </div>
 
-      {!editing && <PendingReviews />}
-
       <div className={styles.tabs} role="radiogroup" aria-label="여행 구분">
         {tabs.map((t) => (
           <button
@@ -167,11 +165,22 @@ export function MyTripsPage() {
         </div>
       )}
 
+      {tab === 'past' && !editing && <PendingReviews />}
+
       {trips[tab].length === 0 ? (
         <div className={styles.empty}>
           <Illust icon={Luggage} size={88} />
           <p>{EMPTY_NOTE[tab]}</p>
         </div>
+      ) : tab === 'past' ? (
+        <MemoryGrid
+          folders={trips.past}
+          selection={
+            editing
+              ? { selected, disabled: (id) => removing || kindOf(id) === null, onSelect: select }
+              : undefined
+          }
+        />
       ) : (
         <ul className={styles.list}>
           {trips[tab].map((folder) => (
@@ -185,8 +194,6 @@ export function MyTripsPage() {
                   disabled: removing || kindOf(folder.id) === null,
                 })}
               />
-              {/* 끝난 여행에만 나온다. 여행을 고르는 중에는 감춘다 */}
-              {!editing && <TripReview folder={folder} />}
             </li>
           ))}
         </ul>

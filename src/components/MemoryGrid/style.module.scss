@@ -1,0 +1,157 @@
+@use '../../styles/tokens' as *;
+
+.grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tile {
+  @include reset-button;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: $card-bg;
+  // shift로 여러 개를 고를 때 글자가 함께 선택되지 않게
+  user-select: none;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// 손가락으로 쓰는 화면: 사진 아래에 늘 얇게 겹쳐 보여 준다
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 0.4rem 0.35rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  color: #fff;
+  font-size: 0.75rem;
+  text-align: left;
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 0.65rem;
+  }
+}
+
+// 마우스를 쓰는 화면: 올려놓거나 키보드로 고를 때만 사진 전체에 보여 준다
+@media (hover: hover) {
+  .caption {
+    inset: 0;
+    justify-content: center;
+    padding: 0.5rem;
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 1rem;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+
+    small {
+      font-size: 0.8rem;
+    }
+  }
+
+  .tile:hover .caption,
+  .tile:focus-visible .caption,
+  .selecting .caption {
+    opacity: 1;
+  }
+}
+
+// 사진이 없는 칸은 이름이 늘 보여야 한다
+.plain {
+  border: 1px solid $border;
+
+  .caption {
+    inset: 0;
+    justify-content: center;
+    background: none;
+    color: $text-main;
+    text-align: center;
+    opacity: 1;
+  }
+}
+
+.selected {
+  outline: 3px solid $danger;
+  outline-offset: -3px;
+}
+
+.check {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 2px;
+  border-radius: 50%;
+  background: $danger;
+  color: #fff;
+}
+
+.overlay {
+  @include overlay(1300);
+}
+
+.dialog {
+  @include modal(480px, 1301);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.title {
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  @include icon-button;
+}
+
+.period {
+  color: $text-sub;
+}
+
+.cover {
+  width: 100%;
+  max-height: 20rem;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: $radius-sm;
+}
+
+.plan {
+  align-self: flex-end;
+  color: $primary;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
