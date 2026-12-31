@@ -1,0 +1,34 @@
+@use '../../../styles/tokens' as *;
+
+.handle {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: $text-sub;
+  border-radius: $radius-sm;
+  cursor: grab;
+  // 터치로 끌 때 화면이 같이 밀리지 않게
+  touch-action: none;
+
+  &:hover {
+    background: $card-bg;
+    color: $text-main;
+  }
+
+  @include mobile {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.dragging {
+  opacity: 0.35;
+}
+
+.over {
+  box-shadow: 0 0 0 2px $primary;
+  border-radius: $radius-sm;
+}

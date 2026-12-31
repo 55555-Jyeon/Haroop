@@ -1,0 +1,54 @@
+// 평가를 보여 주고 쓰는 컴포넌트들이 함께 쓰는 모양
+@use 'tokens' as *;
+
+@mixin card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+
+  img {
+    @include photo;
+  }
+}
+
+@mixin photo {
+  width: 100%;
+  max-height: 14rem;
+  object-fit: cover;
+  border-radius: $radius-sm;
+}
+
+@mixin actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+@mixin button {
+  @include reset-button;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+
+  // 파일 선택은 화면에서만 감춰 키보드로도 닿게 한다
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    outline: 2px solid $primary;
+  }
+}

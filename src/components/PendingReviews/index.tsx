@@ -6,7 +6,7 @@ import { toDateString } from '../../lib/trip';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import { useShareStore } from '../../store/useShareStore';
 import type { ReviewType } from '../../types';
-import { ReviewForm } from '../TripReview/ReviewForm';
+import { ReviewForm } from '../ReviewForm';
 import styles from './style.module.scss';
 
 const EMPTY: ReviewType = { rating: 0, text: '', photo: '' };

@@ -1,0 +1,22 @@
+@use '../../../styles/tokens' as *;
+@use '../../../styles/review' as review;
+
+.card {
+  @include review.card;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stars {
+  display: inline-flex;
+  color: $primary;
+}
+
+.actions {
+  @include review.actions;
+}

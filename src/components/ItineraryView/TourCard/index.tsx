@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Flag, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
-import { MEALS, SLOT_LABELS } from '../../lib/slots';
-import { tourProblem } from '../../lib/tour';
-import type { Place, TourType } from '../../types';
-import { TimeInput } from '../TimeInput';
-import styles from './TourCard.module.scss';
+import { MEALS, SLOT_LABELS } from '../../../lib/slots';
+import { tourProblem } from '../../../lib/tour';
+import type { Place, TourType } from '../../../types';
+import { TimeInput } from '../../TimeInput';
+import styles from './style.module.scss';
 
 interface TourCardProps {
   tour: TourType | undefined;

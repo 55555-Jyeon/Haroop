@@ -7,7 +7,7 @@ import { usePlaceStore } from '../../store/usePlaceStore';
 import { useShareStore } from '../../store/useShareStore';
 import type { Folder, ReviewType } from '../../types';
 import { ReviewCard } from './ReviewCard';
-import { ReviewForm } from './ReviewForm';
+import { ReviewForm } from '../ReviewForm';
 import styles from './style.module.scss';
 
 const EMPTY: ReviewType = { rating: 0, text: '', photo: '' };

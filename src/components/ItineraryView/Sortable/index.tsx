@@ -4,6 +4,8 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import clsx from 'clsx';
 import { GripVertical } from 'lucide-react';
+// 일정 한 줄의 모양은 목록 쪽 스타일이고, 끌기 상태만 여기에 둔다
+import listStyles from '../style.module.scss';
 import styles from './style.module.scss';
 
 interface DroppableDayProps {
@@ -42,7 +44,7 @@ export function SortableStop({ id, name, day, index, disabled, className, childr
   return (
     <li
       ref={setNodeRef}
-      className={clsx(styles.stop, className, { [styles.dragging]: isDragging, [styles.over]: isOver && !isDragging })}
+      className={clsx(listStyles.stop, className, { [styles.dragging]: isDragging, [styles.over]: isOver && !isDragging })}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       {children}

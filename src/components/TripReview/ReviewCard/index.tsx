@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Star } from 'lucide-react';
-import type { ReviewType } from '../../types';
+import type { ReviewType } from '../../../types';
 import styles from './style.module.scss';
 
 interface ReviewCardProps {

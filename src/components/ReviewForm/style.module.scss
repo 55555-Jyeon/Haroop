@@ -1,0 +1,54 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/review' as review;
+
+.card {
+  @include review.card;
+}
+
+.rating {
+  display: flex;
+  justify-content: center;
+  color: $primary;
+
+  button {
+    @include reset-button;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: $primary;
+  }
+}
+
+.text {
+  min-height: 40px;
+  padding: 0 0.7rem;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  background: $card-bg;
+  color: inherit;
+  font: inherit;
+  // 휴대폰에서 입력할 때 화면이 확대되지 않게
+  font-size: 1rem;
+}
+
+.actions {
+  @include review.actions;
+}
+
+.button,
+.primary {
+  @include review.button;
+}
+
+.primary {
+  background: $primary;
+  border-color: $primary;
+  color: $on-primary;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

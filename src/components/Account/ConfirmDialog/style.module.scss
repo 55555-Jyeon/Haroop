@@ -1,0 +1,51 @@
+@use '../../../styles/tokens' as *;
+
+.overlay {
+  @include overlay(1300);
+}
+
+.dialog {
+  @include modal(420px, 1301);
+}
+
+.title {
+  font-size: 1.0625rem;
+}
+
+.description {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: $text-sub;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.primary,
+.secondary {
+  @include reset-button;
+  min-height: 44px;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: $radius-sm;
+}
+
+.secondary {
+  border: 1px solid $border;
+}
+
+.primary {
+  background: $primary;
+  color: $on-primary;
+}
+
+.destructive {
+  background: $danger;
+}

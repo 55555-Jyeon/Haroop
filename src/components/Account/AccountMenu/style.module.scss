@@ -1,0 +1,85 @@
+@use '../../../styles/tokens' as *;
+
+.signIn,
+.trigger {
+  @include reset-button;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  white-space: nowrap;
+}
+
+.signIn {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 0.8rem;
+}
+
+.trigger {
+  width: 36px;
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.saving {
+  font-size: 0.75rem;
+  color: $text-sub;
+  white-space: nowrap;
+}
+
+// 아주 좁은 화면에서는 실패만 보여 준다
+@media (max-width: 360px) {
+  .saving:not(.failed) {
+    display: none;
+  }
+}
+
+.failed {
+  color: $danger;
+}
+
+.menu {
+  min-width: 11rem;
+  background: $card-bg;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  padding: 0.25rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 1100;
+}
+
+.email {
+  font-size: 0.75rem;
+  color: $text-sub;
+  padding: 0.4rem 0.6rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  font-size: 0.85rem;
+  border-radius: 6px;
+  color: $text-main;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+
+  &[data-highlighted] {
+    background: tint($primary, 25%);
+  }
+}
+
+.danger {
+  color: $danger;
+}

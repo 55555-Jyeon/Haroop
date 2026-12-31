@@ -1,12 +1,12 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { CircleUserRound, LogOut, Map as MapIcon, Trash2, X } from 'lucide-react';
+import { CircleUserRound, LogOut, Map as MapIcon, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
-import { TRIPS_HASH } from '../../lib/route';
-import { useAccountStore, type SavingType } from '../../store/useAccountStore';
-import { useProfileStore } from '../../store/useProfileStore';
-import { ProfileDialog } from '../ProfileDialog';
-import { ConfirmDialog } from './ConfirmDialog';
+import { useState } from 'react';
+import { TRIPS_HASH } from '../../../lib/route';
+import { useAccountStore, type SavingType } from '../../../store/useAccountStore';
+import { useProfileStore } from '../../../store/useProfileStore';
+import { ProfileDialog } from '../../ProfileDialog';
+import { ConfirmDialog } from '../ConfirmDialog';
 import styles from './style.module.scss';
 
 const SAVING_TEXT: Record<SavingType, string> = { saving: '저장 중…', saved: '저장됨', error: '저장 실패' };
@@ -91,44 +91,5 @@ export function AccountMenu() {
         dismissible
       />
     </>
-  );
-}
-
-const WELCOME_MS = 3000;
-
-/** 로그인한 직후 잠깐 뜨는 환영 인사 */
-export function WelcomeToast() {
-  const { user, welcome, dismissWelcome } = useAccountStore();
-  const nickname = useProfileStore((s) => s.profile?.name);
-  const name = welcome && user ? nickname || user.name || user.email.split('@')[0] : null;
-
-  useEffect(
-    function hideWelcomeLater() {
-      if (!name) return;
-      const timer = setTimeout(dismissWelcome, WELCOME_MS);
-      return () => clearTimeout(timer);
-    },
-    [name, dismissWelcome],
-  );
-
-  // 화면 낭독기가 읽도록 빈 알림 영역을 항상 둔다
-  return (
-    <div className={styles.toastArea} role="status">
-      {name && <p className={styles.toast}>{name}님, 어서 오세요</p>}
-    </div>
-  );
-}
-
-/** 로그인·저장에서 생긴 문제를 알리는 띠 */
-export function AccountMessage() {
-  const { message, dismissMessage } = useAccountStore();
-  if (!message) return null;
-  return (
-    <div className={styles.message} role="alert">
-      {message}
-      <button type="button" className={styles.close} aria-label="알림 닫기" onClick={dismissMessage}>
-        <X size={16} />
-      </button>
-    </div>
   );
 }

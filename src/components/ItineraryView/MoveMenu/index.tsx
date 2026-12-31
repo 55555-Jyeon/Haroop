@@ -1,6 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ArrowDown, ArrowUp, CalendarDays, MoveVertical } from 'lucide-react';
-import { dayName } from '../../lib/dayLabel';
+import { dayName } from '../../../lib/dayLabel';
 import styles from './style.module.scss';
 
 interface MoveMenuProps {

@@ -1,0 +1,18 @@
+@use '../../../styles/tokens' as *;
+
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 1.5rem;
+  font-size: 0.85rem;
+  background: tint($danger, 18%);
+  border-bottom: 1px solid tint($danger, 50%);
+}
+
+.close {
+  @include reset-button;
+  display: inline-flex;
+  padding: 0.4rem;
+}
