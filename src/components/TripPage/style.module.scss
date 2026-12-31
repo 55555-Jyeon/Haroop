@@ -46,8 +46,11 @@
   padding: 0.5rem 0;
   background: $card-bg;
 
+  // 휴대폰 Safari 계열은 시트 높이가 소수점이면 붙은 자리 위에 실금이 생겨 지나가는 글자가 비친다.
+  // 살짝 올려 붙여 덮는다
   @include mobile {
-    top: 0;
+    top: -2px;
+    padding-top: calc(0.5rem + 2px);
   }
 }
 
