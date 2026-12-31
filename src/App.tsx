@@ -1,12 +1,11 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense } from 'react';
 import clsx from 'clsx';
 import { AccountMenu, AccountMessage, WelcomeToast } from './components/Account';
 import { CurrentPage } from './components/CurrentPage';
 import { Loading } from './components/Loading';
 import { HOME_HASH, useRoute } from './lib/route';
+import { useTripSessionCleanup } from './lib/useTripSessionCleanup';
 import { useAccountStore } from './store/useAccountStore';
-import { useDraftStore } from './store/useDraftStore';
-import { useShareStore } from './store/useShareStore';
 import styles from './App.module.scss';
 import { Logo } from './components/Logo';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -16,33 +15,7 @@ export default function App() {
   const route = useRoute();
   const tripId = route.name === 'trip' ? route.id : null;
   const hasTripList = useAccountStore((s) => s.status === 'signed-in' || s.status === 'loading');
-  const cancelExcept = useDraftStore((s) => s.cancelExcept);
-
-  useEffect(
-    function cancelDraftOfOtherTrips() {
-      cancelExcept(tripId);
-    },
-    [tripId, cancelExcept],
-  );
-
-  useEffect(
-    function finishEditingOtherTrips() {
-      useShareStore.getState().releaseExcept(tripId);
-    },
-    [tripId],
-  );
-
-  useEffect(function watchActivityAndClose() {
-    const { touch, release } = useShareStore.getState();
-    const leave = () => void release();
-    const activity = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-    activity.forEach((type) => window.addEventListener(type, touch, { passive: true }));
-    window.addEventListener('pagehide', leave);
-    return () => {
-      activity.forEach((type) => window.removeEventListener(type, touch));
-      window.removeEventListener('pagehide', leave);
-    };
-  }, []);
+  useTripSessionCleanup(tripId);
 
   const isPlan = route.name === 'trip' && route.view === 'plan';
 
