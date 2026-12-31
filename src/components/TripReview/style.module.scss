@@ -5,7 +5,10 @@
   flex-direction: column;
   gap: 0.5rem;
   font-size: 0.85rem;
-  margin-bottom: 0.6rem;
+  // 위의 여행 카드에 딸린 것으로 보이게 들여 쓴다
+  margin: 0.4rem 0 0.4rem 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid $border;
 
   p {
     margin: 0;
@@ -13,7 +16,6 @@
   }
 }
 
-.bestCut,
 .card img {
   width: 100%;
   max-height: 14rem;

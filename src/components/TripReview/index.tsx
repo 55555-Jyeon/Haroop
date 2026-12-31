@@ -11,7 +11,7 @@ import styles from './style.module.scss';
 
 const EMPTY: ReviewType = { rating: 0, text: '', photo: '' };
 
-/** 끝난 여행의 평가. 수정 권한 없이 각자 자기 것을 쓴다 */
+/** 목록의 여행 카드 아래에 붙는 끝난 여행 평가. 수정 권한 없이 각자 자기 것을 쓴다 */
 export function TripReview({ folder }: { folder: Folder }) {
   const shared = usePlaceStore((s) => s.sharedIds.includes(folder.id));
   const setReview = usePlaceStore((s) => s.setReview);
@@ -20,13 +20,8 @@ export function TripReview({ folder }: { folder: Folder }) {
 
   const all = reviews[folder.id];
   const mine = shared ? all?.[me?.uid ?? ''] : folder.review;
-  const past = canReview(folder, toDateString(new Date()));
-  // 예전에 올린 best cut은 내 평가 사진이 없을 때 계속 보인다
-  const bestCut = folder.photo && !mine?.photo && (
-    <img className={styles.bestCut} src={folder.photo} alt={`${folder.name}의 best cut`} />
-  );
 
-  if (!past) return bestCut || null;
+  if (!canReview(folder, toDateString(new Date()))) return null;
 
   const loadError = shared ? reviewErrors[folder.id] : undefined;
   const loading = shared && !all && !loadError;
@@ -49,12 +44,12 @@ export function TripReview({ folder }: { folder: Folder }) {
 
   return (
     <section className={styles.wrap} aria-label="여행 평가">
-      {bestCut}
       {loadError && <p role="alert">{loadError}</p>}
       {loading && <p role="status">평가를 불러오는 중이에요.</p>}
       {draft && <ReviewForm initial={draft} onSave={save} onCancel={() => setDraft(null)} />}
       {!draft && mine && (
-        <ReviewCard name="내 평가" review={mine}>
+        // 내 사진은 바로 위 여행 카드에 대표 이미지로 보인다
+        <ReviewCard name="내 평가" review={{ ...mine, photo: '' }}>
           <button type="button" className={styles.button} onClick={() => setDraft(mine)}>
             <Pencil size={15} /> 고치기
           </button>

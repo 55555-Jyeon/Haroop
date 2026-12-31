@@ -11,6 +11,7 @@ import { splitTrips, toDateString } from '../../lib/trip';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import { useShareStore } from '../../store/useShareStore';
 import { TripCard } from '../TripCard';
+import { TripReview } from '../TripReview';
 import styles from './style.module.scss';
 
 type TabType = TripStageType;
@@ -181,6 +182,8 @@ export function MyTripsPage() {
                   disabled: removing || kindOf(folder.id) === null,
                 })}
               />
+              {/* 끝난 여행에만 나온다. 여행을 고르는 중에는 감춘다 */}
+              {!editing && <TripReview folder={folder} />}
             </li>
           ))}
         </ul>

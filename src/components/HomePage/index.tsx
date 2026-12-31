@@ -11,6 +11,7 @@ import { Illust } from '../Illust';
 import { PrefsDialog } from '../PrefsDialog';
 import { TripCard } from '../TripCard';
 import { TripForm, type TripRangeType } from '../TripForm';
+import { TripReview } from '../TripReview';
 import styles from './style.module.scss';
 
 export function HomePage() {
@@ -71,7 +72,10 @@ export function HomePage() {
             )}
           </p>
           {folders.map((folder) => (
-            <TripCard key={folder.id} folder={folder} />
+            <div key={folder.id}>
+              <TripCard folder={folder} />
+              <TripReview folder={folder} />
+            </div>
           ))}
         </section>
       )}
