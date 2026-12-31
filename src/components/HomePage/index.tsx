@@ -8,6 +8,7 @@ import { useDraftStore } from '../../store/useDraftStore';
 import { usePlaceStore } from '../../store/usePlaceStore';
 import type { TripPrefs } from '../../types';
 import { Illust } from '../Illust';
+import { PendingReviews } from '../PendingReviews';
 import { PrefsDialog } from '../PrefsDialog';
 import { TripCard } from '../TripCard';
 import { TripForm, type TripRangeType } from '../TripForm';
@@ -58,6 +59,8 @@ export function HomePage() {
           </a>
         </section>
       )}
+
+      {!isSignedIn && <PendingReviews />}
 
       {folders.length > 0 && !isSignedIn && (
         <section className={styles.section}>

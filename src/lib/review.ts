@@ -8,3 +8,9 @@ export const canReview = (folder: Folder, today: string) => Boolean(folder.trip 
 
 /** 카드에 보일 사진. 내 평가 사진이 먼저이고, 없으면 예전에 올린 best cut */
 export const coverPhoto = (folder: Folder, review?: ReviewType) => review?.photo || folder.photo;
+
+/** 평가를 기다리는 여행. rated가 undefined면 아직 평가를 못 받아 온 것이라 묻지 않는다 */
+export const pendingReviews = (folders: Folder[], today: string, rated: (folder: Folder) => boolean | undefined) =>
+  folders
+    .filter((folder) => canReview(folder, today) && rated(folder) === false)
+    .sort((a, b) => b.trip!.endDate.localeCompare(a.trip!.endDate));

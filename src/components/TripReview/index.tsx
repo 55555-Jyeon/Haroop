@@ -9,8 +9,6 @@ import { ReviewCard } from './ReviewCard';
 import { ReviewForm } from './ReviewForm';
 import styles from './style.module.scss';
 
-const EMPTY: ReviewType = { rating: 0, text: '', photo: '' };
-
 /** 목록의 여행 카드 아래에 붙는 끝난 여행 평가. 수정 권한 없이 각자 자기 것을 쓴다 */
 export function TripReview({ folder }: { folder: Folder }) {
   const shared = usePlaceStore((s) => s.sharedIds.includes(folder.id));
@@ -24,11 +22,13 @@ export function TripReview({ folder }: { folder: Folder }) {
   if (!canReview(folder, toDateString(new Date()))) return null;
 
   const loadError = shared ? reviewErrors[folder.id] : undefined;
-  const loading = shared && !all && !loadError;
   const trip = trips[folder.id];
   const others = shared
     ? (trip?.members ?? []).filter((uid) => uid !== me?.uid && all?.[uid]).map((uid) => [uid, all[uid]] as const)
     : [];
+
+  // 아직 평가하지 않은 여행은 '여행 어떠셨어요?'에서 묻는다
+  if (!mine && !others.length && !loadError) return null;
 
   const save = async (review: ReviewType) => {
     if (!shared) setReview(folder.id, review);
@@ -45,7 +45,6 @@ export function TripReview({ folder }: { folder: Folder }) {
   return (
     <section className={styles.wrap} aria-label="여행 평가">
       {loadError && <p role="alert">{loadError}</p>}
-      {loading && <p role="status">평가를 불러오는 중이에요.</p>}
       {draft && <ReviewForm initial={draft} onSave={save} onCancel={() => setDraft(null)} />}
       {!draft && mine && (
         // 내 사진은 바로 위 여행 카드에 대표 이미지로 보인다
@@ -57,11 +56,6 @@ export function TripReview({ folder }: { folder: Folder }) {
             <Trash2 size={15} /> 지우기
           </button>
         </ReviewCard>
-      )}
-      {!draft && !mine && !loading && !loadError && (
-        <button type="button" className={styles.button} onClick={() => setDraft(EMPTY)}>
-          <Pencil size={15} /> 이번 여행 평가 남기기
-        </button>
       )}
       {others.map(([uid, review]) => (
         <ReviewCard key={uid} name={trip.names[uid] ?? '함께 간 사람'} review={review} />

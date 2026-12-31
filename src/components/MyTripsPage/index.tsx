@@ -4,6 +4,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { ListChecks, Luggage, Plus, Trash2 } from 'lucide-react';
 import { Illust } from '../Illust';
+import { PendingReviews } from '../PendingReviews';
 import { HOME_HASH } from '../../lib/route';
 import { removalPlan, selectItem, type RemovalKindType } from '../../lib/selection';
 import { STAGE_LABELS, tripStage, type TripStageType } from '../../lib/stage';
@@ -123,6 +124,8 @@ export function MyTripsPage() {
           )}
         </div>
       </div>
+
+      {!editing && <PendingReviews />}
 
       <div className={styles.tabs} role="radiogroup" aria-label="여행 구분">
         {tabs.map((t) => (
